@@ -34,7 +34,7 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 - **Drag-and-drop assign** — drop onto a teammate; start day respects capacity, gaps, deps, and roles  
 - **Block day ranges** — optional per-person calendar `blocks` in `team.json`; gray on the Gantt, work can straddle (like weekends), effective capacity shrinks for those days  
 - **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected); keeps teammates on one epic unless switching finishes significantly earlier or load skew is high  
-- **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Download tickets**  
+- **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Save tickets**  
 
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`
@@ -53,9 +53,9 @@ Open [http://localhost:8000/](http://localhost:8000/).
 2. Drag a glowing (ready) ticket onto a teammate; click a Gantt bar to unassign.
 3. Click **Auto-plan** to schedule everything still unassigned; tune `gain ≥` (days) and `skew >` (%) in the header to control how strongly teammates stay on one epic (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). One ⌘Z undoes the whole run.  
 4. Use **Features** checkboxes to hide a slice (e.g. turn off `3ds`); deps bridge across hidden tickets.  
-5. Turn on **Edit** to change estimates or dependencies, or **+ New ticket** for a new backlog row (saved with **Download tickets**).  
+5. Turn on **Edit** to change estimates or dependencies, or **+ New ticket** for a new backlog row (saved with **Save tickets**).  
 6. Toggle **Multi-sprint** when work won’t fit in one sprint.  
-7. **Save plan** / **Download tickets** to keep the schedule and backlog edits (Download tickets always exports the full backlog, regardless of feature flags).
+7. **Save plan** / **Save tickets** to keep the schedule and backlog edits (Save tickets always exports the full backlog, regardless of feature flags).
 
 ## Data files
 
@@ -65,7 +65,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 | `data/team.json` | Role catalog (`roles` ids) + people (`id`, `name`, `roles`, `capacity`, optional `blocks: [{ start, end }]` ISO dates) |
 | `sprint-plan.json` | Optional saved schedule (`gantt`, `capacityPlan`, totals, optional `featureFlags`) |
 
-Reload reads from disk. **Download tickets** / **Save plan** trigger browser downloads — drop them into the project root (plan) or `data/` (tickets) when you want edits to stick. If the JSON files cannot be read, the app falls back to built-in sample data.
+Reload reads from disk. **Save tickets** / **Save plan** trigger browser downloads — drop them into the project root (plan) or `data/` (tickets) when you want edits to stick. If the JSON files cannot be read, the app falls back to built-in sample data.
 
 **Downloaded files do not replace the originals.** Download only creates a new file in your browser's download folder. The app never overwrites `data/tickets.json` or `sprint-plan.json`; copying a downloaded file over the original (or keeping both) is left to you.
 
@@ -76,8 +76,8 @@ Reload reads from disk. **Download tickets** / **Save plan** trigger browser dow
 - The plan stores **who/when** (and `featureFlags`), not the backlog. `tickets.json` stays source of truth for titles, pts, deps, `features`, and `roles`.  
 - On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored).  
 - Rows that don’t match a ticket or person are skipped; assignments are **repacked** so capacity and deps stay consistent.  
-- **Download tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off. Plan totals still omit hidden tickets and use bridged deps.  
-- Auto-plan knobs come from `sprint.autoPlan` in `tickets.json` (defaults `switchGainDays: 2`, `maxSkewPct: 25`). Header edits apply for the session only and are not saved to `sprint-plan.json`; Download tickets keeps the JSON `sprint.autoPlan`.
+- **Save tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off. Plan totals still omit hidden tickets and use bridged deps.  
+- Auto-plan knobs come from `sprint.autoPlan` in `tickets.json` (defaults `switchGainDays: 2`, `maxSkewPct: 25`). Header edits apply for the session only and are not saved to `sprint-plan.json`; Save tickets keeps the JSON `sprint.autoPlan`.
 - Put a downloaded `sprint-plan.json` next to the HTML to auto-load on startup, or use **Load plan**.
 - The header shows `Plan: <file name>` for the last loaded plan (auto-loaded or via **Load plan**), so you can tell several saved plans apart.
 

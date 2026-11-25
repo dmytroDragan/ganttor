@@ -107,7 +107,7 @@ Blocks shrink what the gate allows (see [block day ranges](superpowers/specs/202
 
 - `src/auto-plan.js` defaults: gain `2`, skew `25`.
 - `data/tickets.json` may set `sprint.autoPlan`. Missing keys fall back to the defaults, so `{ "switchGainDays": 1 }` keeps `maxSkewPct` at `25`.
-- The header inputs override the values for the session only. They are not written to `sprint-plan.json`. Download tickets keeps `sprint.autoPlan` from the JSON.
+- The header inputs override the values for the session only. They are not written to `sprint-plan.json`. Save tickets keeps `sprint.autoPlan` from the JSON.
 - Empty, non-numeric, or negative input is stored as `0`. Clearing the gain box therefore means "pure earliest finish", not the default `2`.
 
 ## Changed in 0.7.3

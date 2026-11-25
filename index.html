@@ -29,6 +29,16 @@
   input { font-family: inherit; }
   input:focus { outline: none; }
   input[type=number]::-webkit-inner-spin-button { opacity:.35; }
+  .cmd { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 24px; border-top:1px solid #EBE7DF; background:#fff; }
+  .cmd-group { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+  .cmd-group + .cmd-group { padding-left:10px; border-left:1px solid #E4DFD5; }
+  .cmd-end { margin-left:auto; }
+  .cmd button, .cmd .field { height:32px; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px; margin:0; padding:0 11px; border-radius:8px; border:1px solid #E4DFD5; background:#fff; font-family:inherit; font-size:12.5px; font-weight:500; line-height:1; color:#514C43; white-space:nowrap; cursor:pointer; transition:background .15s,border-color .15s,color .15s; }
+  .cmd .field { cursor:default; color:#8A857B; font-size:12px; padding:0 8px 0 10px; }
+  .cmd .field input { width:46px; height:22px; margin:0; padding:0 4px; border:1px solid #E4DFD5; border-radius:5px; background:#FFF; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; color:#514C43; text-align:right; }
+  .cmd .ghost { border-color:transparent; background:transparent; color:#8A857B; }
+  .cmd .primary { border-color:#2A2721; background:#2A2721; color:#FBFAF8; font-weight:600; }
+  .cmd .ico { font-family:'JetBrains Mono',monospace; font-size:13px; line-height:1; }
   @keyframes barIn { from { opacity:0; transform: scaleX(.55) translateY(6px); } to { opacity:1; transform: scaleX(1) translateY(0); } }
   @keyframes toastIn { from { opacity:0; transform: translate(-50%, 14px) scale(.96); } to { opacity:1; transform: translate(-50%, 0) scale(1); } }
   @keyframes shakeRow { 10%,90%{transform:translateX(-2px)} 30%,70%{transform:translateX(4px)} 50%{transform:translateX(-4px)} 100%{transform:translateX(0)} }
@@ -39,7 +49,8 @@
 
 <div style="height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;background:#FBFAF8;color:#1B1A17;overflow:hidden">
 
-  <header style="flex:0 0 auto;display:flex;align-items:center;gap:28px;padding:14px 24px;background:#FFFFFF;border-bottom:1px solid #EBE7DF">
+  <header style="flex:0 0 auto;display:flex;flex-direction:column;background:#FFFFFF;border-bottom:1px solid #EBE7DF">
+  <div style="display:flex;align-items:center;gap:22px;padding:12px 24px 10px;min-width:0">
     <div style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:#1B1A17;flex:0 0 auto">ganttor</div>
     <div style="width:1px;align-self:stretch;background:#EBE7DF;flex:0 0 auto"></div>
     <div style="display:flex;flex-direction:column;gap:2px">
@@ -104,41 +115,48 @@
       </sc-if>
     </div>
 
-    <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
-      <button onClick="{{ toggleMultiSprint }}" title="{{ multiTitle }}" style="display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:9px;border:1px solid {{ multiBorder }};background:{{ multiBg }};font-family:inherit;font-size:12.5px;font-weight:600;color:{{ multiInk }};cursor:pointer;transition:background .15s,border-color .15s,color .15s" style-hover="background:{{ multiHover }}">
-        <span style="position:relative;width:22px;height:12px;border-radius:99px;background:{{ multiKnobTrack }};flex:0 0 auto">
-          <span style="position:absolute;top:1px;left:{{ multiKnobLeft }};width:10px;height:10px;border-radius:50%;background:{{ multiKnob }};transition:left .15s"></span>
-        </span>
-        Multi-sprint
-      </button>
-      <button onClick="{{ undo }}" title="Undo (⌘Z)" style="display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;border:1px solid #E4DFD5;background:#FFF;font-family:inherit;font-size:12.5px;font-weight:500;color:{{ undoColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-        <span style="font-family:'JetBrains Mono',monospace;font-size:13px">↺</span> Undo
-      </button>
-      <button onClick="{{ redo }}" title="Redo (⇧⌘Z)" style="display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;border:1px solid #E4DFD5;background:#FFF;font-family:inherit;font-size:12.5px;font-weight:500;color:{{ redoColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-        <span style="font-family:'JetBrains Mono',monospace;font-size:13px">↻</span> Redo
-      </button>
-      <button onClick="{{ autoPlan }}" title="Schedule every remaining ticket onto the team (roles, capacity and deps respected). Existing assignments stay." style="display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;border:1px solid #E4DFD5;background:#FFF;font-family:inherit;font-size:12.5px;font-weight:500;color:#514C43;cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-        <span style="font-family:'JetBrains Mono',monospace;font-size:13px">▶</span> Auto-plan
-      </button>
-      <div title="Auto-plan: minimum finish-day gain (days) that justifies switching a teammate to another epic" style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#8A857B">
-        gain ≥ <input type="number" min="0" step="0.5" value="{{ autoGain }}" onChange="{{ onAutoGain }}" style="width:42px;border:1px solid #E4DFD5;border-radius:6px;padding:3px 4px;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#514C43;text-align:right"> d
+    </div>
+    <div class="cmd">
+      <div class="cmd-group">
+        <button onClick="{{ toggleMultiSprint }}" title="{{ multiTitle }}" style="border-color:{{ multiBorder }};background:{{ multiBg }};color:{{ multiInk }};font-weight:600" style-hover="background:{{ multiHover }}">
+          <span style="position:relative;width:22px;height:12px;border-radius:99px;background:{{ multiKnobTrack }};flex:0 0 auto">
+            <span style="position:absolute;top:1px;left:{{ multiKnobLeft }};width:10px;height:10px;border-radius:50%;background:{{ multiKnob }};transition:left .15s"></span>
+          </span>
+          Multi-sprint
+        </button>
+        <button onClick="{{ undo }}" title="Undo (⌘Z)" style="color:{{ undoColor }}" style-hover="background:#F7F4EE;border-color:#D8D2C6">
+          <span class="ico">↺</span> Undo
+        </button>
+        <button onClick="{{ redo }}" title="Redo (⇧⌘Z)" style="color:{{ redoColor }}" style-hover="background:#F7F4EE;border-color:#D8D2C6">
+          <span class="ico">↻</span> Redo
+        </button>
       </div>
-      <div title="Auto-plan: switch a teammate when their sprint load is more than this many points above the team average" style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#8A857B">
-        skew > <input type="number" min="0" step="5" value="{{ autoSkew }}" onChange="{{ onAutoSkew }}" style="width:46px;border:1px solid #E4DFD5;border-radius:6px;padding:3px 4px;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#514C43;text-align:right"> %
+      <div class="cmd-group">
+        <button onClick="{{ autoPlan }}" title="Schedule every remaining ticket onto the team (roles, capacity and deps respected). Existing assignments stay." style-hover="background:#F7F4EE;border-color:#D8D2C6">
+          <span class="ico">▶</span> Auto-plan
+        </button>
+        <label class="field" title="Auto-plan: minimum finish-day gain (days) that justifies switching a teammate to another epic">
+          gain ≥ <input type="number" min="0" step="0.5" value="{{ autoGain }}" onChange="{{ onAutoGain }}"> d
+        </label>
+        <label class="field" title="Auto-plan: switch a teammate when their sprint load is more than this many points above the team average">
+          skew > <input type="number" min="0" step="5" value="{{ autoSkew }}" onChange="{{ onAutoSkew }}"> %
+        </label>
       </div>
-      <button onClick="{{ clearAll }}" style="padding:8px 13px;border-radius:9px;border:1px solid transparent;background:transparent;font-family:inherit;font-size:12.5px;font-weight:500;color:#8A857B;cursor:pointer;transition:background .15s" style-hover="background:#F4F0E9">Clear board</button>
-      <sc-if value="{{ savedNote }}" hint-placeholder-val="{{ false }}">
-        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#A29C90;white-space:nowrap">{{ savedNote }}</span>
-      </sc-if>
-      <button onClick="{{ downloadTickets }}" title="Download the full backlog (pts, deps, features, roles) as tickets.json, regardless of feature flags" style="display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;border:1px solid #E4DFD5;background:#FFF;font-family:inherit;font-size:12.5px;font-weight:500;color:#514C43;cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-        <span style="font-family:'JetBrains Mono',monospace;font-size:13px">↓</span> Download tickets
-      </button>
-      <button onClick="{{ loadPlan }}" title="Import a previously saved sprint-plan.json" style="display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:9px;border:1px solid #E4DFD5;background:#FFF;font-family:inherit;font-size:12.5px;font-weight:500;color:#514C43;cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-        <span style="font-family:'JetBrains Mono',monospace;font-size:13px">↑</span> Load plan
-      </button>
-      <button onClick="{{ savePlan }}" title="Download gantt + capacity plan as JSON" style="display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:9px;border:1px solid #2A2721;background:#2A2721;font-family:inherit;font-size:12.5px;font-weight:600;color:#FBFAF8;cursor:pointer;transition:background .15s,transform .15s" style-hover="background:#413C33" style-active="transform:translateY(1px)">
-        <span style="font-family:'JetBrains Mono',monospace;font-size:13px">↓</span> Save plan
-      </button>
+      <div class="cmd-group cmd-end">
+        <button class="ghost" onClick="{{ clearAll }}" style-hover="background:#F4F0E9">Clear board</button>
+        <sc-if value="{{ savedNote }}" hint-placeholder-val="{{ false }}">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#A29C90;white-space:nowrap">{{ savedNote }}</span>
+        </sc-if>
+        <button onClick="{{ downloadTickets }}" title="Download the full backlog (pts, deps, features, roles) as tickets.json, regardless of feature flags" style-hover="background:#F7F4EE;border-color:#D8D2C6">
+          <span class="ico">↓</span> Save tickets
+        </button>
+        <button onClick="{{ loadPlan }}" title="Import a previously saved sprint-plan.json" style-hover="background:#F7F4EE;border-color:#D8D2C6">
+          <span class="ico">↑</span> Load plan
+        </button>
+        <button class="primary" onClick="{{ savePlan }}" title="Download gantt + capacity plan as JSON" style-hover="background:#413C33" style-active="transform:translateY(1px)">
+          <span class="ico">↓</span> Save plan
+        </button>
+      </div>
     </div>
   </header>
 
