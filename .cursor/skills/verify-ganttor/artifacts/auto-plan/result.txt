@@ -1,0 +1,6 @@
+feature: auto-plan
+before: FRONTEND PLANNED 0 / 20, BACKEND PLANNED 0 / 34, QA PLANNED 0 / 8
+action: click button ▶ Auto-plan
+after: FRONTEND PLANNED 12 / 20, BACKEND PLANNED 18 / 34, QA PLANNED 0 / 8
+toast: Auto-planned 7 tickets · 11 left
+bars: CHK-101, CHK-102, PAY-201, PAY-202, PAY-205, CHK-103, ORD-301
