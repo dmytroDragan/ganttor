@@ -106,6 +106,58 @@
     return { tickets: next, ticket: row, error: undefined };
   }
 
+  function portionPair(pts, sizes) {
+    const keys = sizeKeys(sizes);
+    const total = +pts;
+    let best = null;
+    for (let i = 0; i < keys.length; i++) {
+      for (let j = 0; j < keys.length; j++) {
+        const a = keys[i];
+        const b = keys[j];
+        if (a + b !== total) continue;
+        const diff = Math.abs(a - b);
+        if (!best || diff < best.diff || (diff === best.diff && a > best.a)) {
+          best = { a: a, b: b, diff: diff };
+        }
+      }
+    }
+    return best;
+  }
+
+  function ticketSlice(src, id, pts, deps) {
+    const row = { id: id, epic: src.epic, title: src.title, pts: pts, deps: (deps || []).slice() };
+    const roles = (Array.isArray(src.roles) ? src.roles : []).filter(Boolean);
+    const features = (Array.isArray(src.features) ? src.features : []).filter(Boolean);
+    if (roles.length) row.roles = roles.slice();
+    if (features.length) row.features = features.slice();
+    return row;
+  }
+
+  function splitTicket(tickets, id, sizes) {
+    const list = tickets || [];
+    const idx = list.findIndex(t => t && t.id === id);
+    if (idx < 0) return { tickets: list, error: 'Missing ticket' };
+    const firstId = String(id) + '-1';
+    const secondId = String(id) + '-2';
+    const clash = list.some(t => t && t.id === firstId) ? firstId
+      : (list.some(t => t && t.id === secondId) ? secondId : '');
+    if (clash) return { tickets: list, error: 'Id already exists: ' + clash };
+    const pair = portionPair(list[idx].pts, sizes);
+    if (!pair) return { tickets: list, error: 'Cannot split ' + list[idx].pts + ' pts' };
+    const next = cloneTickets(list);
+    const src = next[idx];
+    const first = ticketSlice(src, firstId, pair.a, src.deps);
+    const second = ticketSlice(src, secondId, pair.b, [firstId]);
+    next.splice(idx, 1, first, second);
+    for (let i = 0; i < next.length; i++) {
+      const t = next[i];
+      if (t.id === firstId || t.id === secondId) continue;
+      if (!t.deps || t.deps.indexOf(id) < 0) continue;
+      t.deps = t.deps.map(d => (d === id ? secondId : d));
+    }
+    return { tickets: next, error: undefined, firstId: firstId, secondId: secondId };
+  }
+
   function wouldCycle(tickets, parentId, childId) {
     if (parentId === childId) return true;
     const byId = {};
@@ -285,7 +337,7 @@
 
   const api = {
     stepPts, wouldCycle, findCycles, formatCycles, addDep, removeDep, setPts, cloneTickets, refreshAssign, exportTickets,
-    suggestTicketId, listFeatureNames, createTicket
+    suggestTicketId, listFeatureNames, createTicket, splitTicket
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GraphEdit = api;

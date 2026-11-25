@@ -241,6 +241,10 @@
             </div>
           </sc-for>
 
+          <sc-if value="{{ showSplitTicket }}" hint-placeholder-val="{{ false }}">
+            <span onClick="{{ onSplitTicket }}" style="position:absolute;left:{{ splitLeft }}px;top:{{ splitTop }}px;transform:translate(-50%,-100%);z-index:4;padding:2px 7px;border-radius:5px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#514C43;cursor:pointer;white-space:nowrap">Split</span>
+          </sc-if>
+
         </div>
       </div>
     </section>
@@ -912,12 +916,20 @@ class Component extends DCLogic {
     });
   }
 
+  keptSelection(pending, tickets) {
+    return pending && (tickets || []).some(t => t.id === pending) ? pending : null;
+  }
+
   undo = () => {
     if (!this.state.past.length) { this.say('info', 'Nothing to undo'); return; }
     const prev = this.state.past[this.state.past.length - 1];
     this.setState(s => {
       const cur = this.snapBoard(s);
-      return Object.assign(this.boardFromSnap(prev), { past: s.past.slice(0, -1), future: [...s.future, cur] });
+      return Object.assign(this.boardFromSnap(prev), {
+        past: s.past.slice(0, -1),
+        future: [...s.future, cur],
+        pendingParent: this.keptSelection(s.pendingParent, prev.tickets)
+      });
     });
     if (!this.warnIfCycles(prev.tickets)) this.say('info', 'Undone');
   };
@@ -927,7 +939,11 @@ class Component extends DCLogic {
     const nxt = this.state.future[this.state.future.length - 1];
     this.setState(s => {
       const cur = this.snapBoard(s);
-      return Object.assign(this.boardFromSnap(nxt), { future: s.future.slice(0, -1), past: [...s.past, cur] });
+      return Object.assign(this.boardFromSnap(nxt), {
+        future: s.future.slice(0, -1),
+        past: [...s.past, cur],
+        pendingParent: this.keptSelection(s.pendingParent, nxt.tickets)
+      });
     });
     if (!this.warnIfCycles(nxt.tickets)) this.say('info', 'Redone');
   };
@@ -1096,21 +1112,42 @@ class Component extends DCLogic {
     });
   }
 
-  applyGraphEdit(nextTickets, addedDep, okMsg) {
+  applyGraphEdit(nextTickets, addedDep, okMsg, extra) {
     const s = this.state;
+    const seed = extra && extra.assign ? extra.assign : s.assign;
     const visible = FeatureFlags.projectTickets(nextTickets, s.featureFlags || {});
     const { assign, returned } = GraphEdit.refreshAssign(
-      s.assign, s.people, visible,
+      seed, s.people, visible,
       (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p),
       addedDep || null
     );
-    this.commit(() => ({ tickets: nextTickets, assign }));
+    const patch = { tickets: nextTickets, assign };
+    if (extra && Object.prototype.hasOwnProperty.call(extra, 'pendingParent')) {
+      patch.pendingParent = extra.pendingParent;
+    }
+    this.commit(() => patch);
     if (this.warnIfCycles(nextTickets)) return;
     if (returned.length) {
       this.say('info', `${okMsg} · ${returned.join(', ')} returned to the graph`);
     } else {
       this.say('ok', okMsg);
     }
+  }
+
+  splitSelected() {
+    const id = this.state.pendingParent;
+    if (!id) return;
+    const { tickets, error, firstId, secondId } = GraphEdit.splitTicket(this.TICKETS, id, this.SIZES);
+    if (error) { this.say('error', error); return; }
+    const assign = Object.assign({}, this.state.assign);
+    if (assign[id]) {
+      assign[firstId] = assign[id];
+      delete assign[id];
+    }
+    this.applyGraphEdit(tickets, null, `Split ${id} → ${firstId} + ${secondId}`, {
+      assign: assign,
+      pendingParent: firstId
+    });
   }
 
   onGraphTicketClick(id) {
@@ -1622,6 +1659,10 @@ class Component extends DCLogic {
       };
     }).filter(Boolean);
 
+    const selected = s.graphEdit && s.pendingParent
+      ? nodes.find(n => n.id === s.pendingParent)
+      : null;
+
     const edges = [];
     tickets.forEach(t => t.deps.forEach(d => {
       const A = rects[d], B = rects[t.id];
@@ -1890,6 +1931,13 @@ class Component extends DCLogic {
       onCreateTitle: this.onCreateTitle,
       onCreatePts: this.onCreatePts,
       onGraphBgClick: this.onGraphBgClick,
+      showSplitTicket: !!selected,
+      splitLeft: selected ? selected.x + selected.w / 2 : 0,
+      splitTop: selected ? selected.y - 4 : 0,
+      onSplitTicket: (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        this.splitSelected();
+      },
       editTitle: s.graphEdit ? 'Exit edit mode' : 'Edit estimates and dependencies',
       editBorder: s.graphEdit ? '#2A2721' : '#E4DFD5',
       editBg: s.graphEdit ? '#2A2721' : '#FFF',

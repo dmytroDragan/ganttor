@@ -34,7 +34,7 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 - **Drag-and-drop assign** — drop onto a teammate; start day respects capacity, gaps, deps, and roles  
 - **Block day ranges** — optional per-person calendar `blocks` in `team.json`; gray on the Gantt, work can straddle (like weekends), effective capacity shrinks for those days  
 - **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected); keeps teammates on one epic unless switching finishes significantly earlier or load skew is high  
-- **Graph Edit** — step story points, add/remove deps (cycles blocked), **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Download tickets**  
+- **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Download tickets**  
 
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`

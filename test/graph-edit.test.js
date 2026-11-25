@@ -302,4 +302,83 @@ function makePlan(ticketList, sprintDays, maxSprints, strict) {
   assert.deepStrictEqual(src[0].roles, ['frontend'], 'clone copies roles array');
 }
 
+{
+  const src = [
+    { id: 'B', epic: 'E', title: 'b', pts: 2, deps: [] },
+    { id: 'C', epic: 'E', title: 'c', pts: 2, deps: [] },
+    { id: 'A', epic: 'EP', title: 'Split me', pts: 8, deps: ['B', 'C'], roles: ['frontend'], features: ['payments'] },
+    { id: 'D', epic: 'E', title: 'd', pts: 2, deps: ['A', 'X'] },
+    { id: 'E', epic: 'E', title: 'e', pts: 2, deps: ['A'] }
+  ];
+  const snapshot = JSON.parse(JSON.stringify(src));
+  const out = G.splitTicket(src, 'A', SIZES);
+  assert.strictEqual(out.error, undefined);
+  assert.strictEqual(out.firstId, 'A-1');
+  assert.strictEqual(out.secondId, 'A-2');
+  assert.ok(!out.tickets.some(t => t.id === 'A'));
+  const a1 = out.tickets[2];
+  const a2 = out.tickets[3];
+  assert.strictEqual(a1.id, 'A-1');
+  assert.strictEqual(a1.pts, 5);
+  assert.deepStrictEqual(a1.deps, ['B', 'C']);
+  assert.strictEqual(a2.id, 'A-2');
+  assert.strictEqual(a2.pts, 3);
+  assert.deepStrictEqual(a2.deps, ['A-1']);
+  assert.deepStrictEqual(out.tickets.find(t => t.id === 'D').deps, ['A-2', 'X']);
+  assert.deepStrictEqual(out.tickets.find(t => t.id === 'E').deps, ['A-2']);
+  [a1, a2].forEach(slice => {
+    assert.strictEqual(slice.epic, 'EP');
+    assert.strictEqual(slice.title, 'Split me');
+    assert.deepStrictEqual(slice.roles, ['frontend']);
+    assert.deepStrictEqual(slice.features, ['payments']);
+  });
+  a1.roles.push('backend');
+  a1.features.push('3ds');
+  assert.deepStrictEqual(a2.roles, ['frontend']);
+  assert.deepStrictEqual(a2.features, ['payments']);
+  assert.deepStrictEqual(src, snapshot);
+}
+
+function assertPortions(pts, first, second) {
+  const src = [{ id: 'A', epic: 'E', title: 'a', pts, deps: ['B'] }];
+  const out = G.splitTicket(src, 'A', SIZES);
+  assert.strictEqual(out.error, undefined, 'split ' + pts);
+  assert.strictEqual(out.tickets.find(t => t.id === 'A-1').pts, first);
+  assert.strictEqual(out.tickets.find(t => t.id === 'A-2').pts, second);
+  assert.deepStrictEqual(out.tickets.find(t => t.id === 'A-1').deps, ['B']);
+  assert.deepStrictEqual(out.tickets.find(t => t.id === 'A-2').deps, ['A-1']);
+}
+
+assertPortions(5, 3, 2);
+assertPortions(3, 2, 1);
+assertPortions(2, 1, 1);
+
+{
+  const src = [{ id: 'A', epic: 'E', title: 'a', pts: 1, deps: ['B'] }];
+  const snapshot = JSON.parse(JSON.stringify(src));
+  const out = G.splitTicket(src, 'A', SIZES);
+  assert.strictEqual(out.error, 'Cannot split 1 pts');
+  assert.deepStrictEqual(out.tickets, snapshot);
+  assert.deepStrictEqual(src, snapshot);
+}
+
+{
+  const src = [{ id: 'A', epic: 'E', title: 'a', pts: 8, deps: [] }];
+  const out = G.splitTicket(src, 'NOPE', SIZES);
+  assert.strictEqual(out.error, 'Missing ticket');
+  assert.deepStrictEqual(out.tickets, src);
+}
+
+{
+  const src = [
+    { id: 'A', epic: 'E', title: 'a', pts: 8, deps: [] },
+    { id: 'A-1', epic: 'E', title: 'taken', pts: 1, deps: [] }
+  ];
+  const snapshot = JSON.parse(JSON.stringify(src));
+  const out = G.splitTicket(src, 'A', SIZES);
+  assert.strictEqual(out.error, 'Id already exists: A-1');
+  assert.deepStrictEqual(out.tickets, snapshot);
+  assert.deepStrictEqual(src, snapshot);
+}
+
 console.log('graph-edit.test.js: ok');
