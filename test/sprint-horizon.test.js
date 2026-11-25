@@ -129,4 +129,104 @@ assert.strictEqual(stripped.B, undefined);
   assert.strictEqual(r.start, 15, 'depsEnd in sprint 2');
 }
 
+{
+  const bare = plan(tickets[0], 'p1', {}, 1);
+  const zero = H.planAssignment(tickets[0], 'p1', {}, people, tickets, opts({
+    taskBufferDays: 0, epicTaxDays: 0
+  }));
+  assert.strictEqual(bare.taxDays, undefined, '0 days omits taxDays');
+  assert.strictEqual(bare.bufferDays, undefined, '0 days omits bufferDays');
+  assert.strictEqual(zero.taxDays, undefined);
+  assert.strictEqual(zero.bufferDays, undefined);
+  assert.deepStrictEqual(H.take('p1', bare), { personId: 'p1', start: bare.start, days: bare.days });
+  assert.deepStrictEqual(H.take('p1', zero), H.take('p1', bare));
+}
+
+{
+  const work = { id: 'W', pts: 2, deps: [], epic: 'A' };
+  const follow = { id: 'F', pts: 1, deps: [], epic: 'A' };
+  const child = { id: 'K', pts: 1, deps: ['W'], epic: 'A' };
+  const list = [work, follow, child];
+  const both = people.concat([{ id: 'p2', name: 'Liam Petrov', cap: 20 }]);
+  const r = H.planAssignment(work, 'p1', {}, both, list, opts({ taskBufferDays: 1 }));
+  assert.strictEqual(r.days, 2);
+  assert.strictEqual(r.bufferDays, 1);
+  assert.strictEqual(r.taxDays, undefined);
+  const stored = H.take('p1', r);
+  assert.strictEqual(stored.bufferDays, 1);
+  assert.strictEqual(r.end, 3);
+  const next = H.planAssignment(follow, 'p1', { W: stored }, both, list, opts({ taskBufferDays: 1 }));
+  assert.strictEqual(next.start, r.end, 'follower starts at the buffer end');
+  const kid = H.planAssignment(child, 'p2', { W: stored }, both, list, opts({ taskBufferDays: 1 }));
+  assert.strictEqual(kid.start, r.end, 'child waits for the buffer end');
+}
+
+{
+  const hold = { id: 'H', epic: 'A', pts: 8, deps: [] };
+  const work = { id: 'W', epic: 'A', pts: 2, deps: [] };
+  const extra = { id: 'Z', epic: 'A', pts: 1, deps: [] };
+  const list = [hold, work, extra];
+  const assign = { H: { personId: 'p1', start: 0, days: 8 } };
+  const cap10 = [{ id: 'p1', name: 'Maya Okonkwo', cap: 10 }];
+  const r = H.planAssignment(work, 'p1', assign, cap10, list, opts({ taskBufferDays: 1, maxSprints: 2 }));
+  assert.ok(!r.error, 'buffer does not consume the last points');
+  assert.strictEqual(r.start, 8, 'work that fits at the sprint end still starts there');
+  assert.strictEqual(r.days, 2);
+  assert.strictEqual(r.bufferDays, 1);
+  assert.ok(r.end > 10, 'buffer crosses the sprint boundary');
+  const stored = H.take('p1', r);
+  const more = H.planAssignment(extra, 'p1', Object.assign({}, assign, { W: stored }), cap10, list, opts({
+    taskBufferDays: 1, maxSprints: 1
+  }));
+  assert.strictEqual(more.hint, 'Over capacity', 'the estimate points fill the sprint');
+  assert.strictEqual(H.visibleSprintCount({ W: stored }, 10, 7), 2);
+}
+
+{
+  const list = [
+    { id: 'A1', epic: 'X', pts: 2, deps: [] },
+    { id: 'B1', epic: 'Y', pts: 2, deps: [] },
+    { id: 'C1', epic: 'X', pts: 2, deps: [] }
+  ];
+  const o = opts({ epicTaxDays: 1 });
+  const empty = H.planAssignment(list[0], 'p1', {}, people, list, o);
+  assert.strictEqual(empty.taxDays, undefined, 'empty person pays no tax');
+  assert.strictEqual(empty.start, 0);
+  const held = { A1: H.take('p1', empty) };
+  const switched = H.planAssignment(list[1], 'p1', held, people, list, o);
+  assert.strictEqual(switched.taxDays, 1, 'epic switch pays tax');
+  assert.strictEqual(switched.start, 2);
+  assert.strictEqual(switched.days, 2);
+  assert.strictEqual(switched.end, 5);
+  const same = H.planAssignment(list[2], 'p1', held, people, list, o);
+  assert.strictEqual(same.taxDays, undefined, 'same epic pays no tax');
+  assert.strictEqual(same.start, 2);
+  assert.strictEqual(same.end, 4);
+}
+
+{
+  assert.strictEqual(H.wholeDays(0.5), 1, 'a fraction of a day rounds up');
+  assert.strictEqual(H.wholeDays(0), 0);
+  assert.strictEqual(H.wholeDays(2), 2);
+  const one = { id: 'ONE', epic: 'X', pts: 1, deps: [] };
+  const padded = H.planAssignment(one, 'p1', {}, people, [one], opts({ taskBufferDays: 1 }));
+  assert.strictEqual(padded.days, 1);
+  assert.strictEqual(padded.bufferDays, 1);
+  const plain = H.planAssignment(one, 'p1', {}, people, [one], opts({ taskBufferDays: 0 }));
+  assert.strictEqual(plain.bufferDays, undefined);
+}
+
+{
+  const list = [
+    { id: 'A1', epic: 'X', pts: 2, deps: [] },
+    { id: 'B1', epic: 'Y', pts: 8, deps: [] }
+  ];
+  const first = H.planAssignment(list[0], 'p1', {}, people, list, opts({ epicTaxDays: 3 }));
+  const r = H.planAssignment(list[1], 'p1', { A1: H.take('p1', first) }, people, list, opts({
+    epicTaxDays: 3, maxSprints: 3
+  }));
+  assert.ok(r.error);
+  assert.strictEqual(r.hint, 'Too long');
+}
+
 console.log('sprint-horizon.test.js: ok');

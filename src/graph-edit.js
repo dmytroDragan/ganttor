@@ -6,6 +6,12 @@
     return {};
   }
 
+  function horizonApi() {
+    if (typeof SprintHorizon !== 'undefined') return SprintHorizon;
+    if (typeof require !== 'undefined') return require('./sprint-horizon.js');
+    return null;
+  }
+
   function sizeKeys(sizes) {
     return Object.keys(sizes || {})
       .map(k => +k)
@@ -295,7 +301,7 @@
       const t = tickets.find(x => x.id === id);
       const pid = kept[id].personId;
       const r = planFn(t, pid, next, people);
-      if (r && !r.error) next[id] = { personId: pid, start: r.start, days: r.days };
+      if (r && !r.error) next[id] = horizonApi().take(pid, r);
     }
 
     const returned = Object.keys(prev).filter(id => !next[id]);
@@ -316,6 +322,7 @@
     const sp = sprint || {};
     const sprintOut = { name: sp.name, start: sp.start, days: sp.days };
     if (sp.autoPlan) sprintOut.autoPlan = sp.autoPlan;
+    if (sp.schedule) sprintOut.schedule = sp.schedule;
     return {
       sprint: sprintOut,
       sizes: sizesOut,

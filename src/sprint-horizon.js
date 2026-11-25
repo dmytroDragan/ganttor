@@ -7,13 +7,24 @@
     return Math.floor(start / sprintDays);
   }
 
+  function wholeDays(n) {
+    const v = Number(n);
+    if (!(v > 0)) return 0;
+    return Math.ceil(v - 1e-12);
+  }
+
+  function occupiedDays(a) {
+    return (a.taxDays || 0) + (a.days || 0) + (a.bufferDays || 0);
+  }
+
   function visibleSprintCount(assign, sprintDays, maxSprints) {
     const cap = maxSprints == null ? MAX_SPRINTS : maxSprints;
     let n = 1;
     Object.keys(assign || {}).forEach(id => {
       const a = assign[id];
       if (!a) return;
-      n = Math.max(n, Math.floor((a.start + a.days - 1e-9) / sprintDays) + 1);
+      const end = a.start + occupiedDays(a);
+      n = Math.max(n, Math.floor((end - 1e-9) / sprintDays) + 1);
     });
     return Math.min(Math.max(1, n), cap);
   }
@@ -85,6 +96,20 @@
     return i;
   }
 
+  function partEnds(start, a, blocked) {
+    const taxEnd = spanEnd(start, (a && a.taxDays) || 0, blocked);
+    const workEnd = spanEnd(taxEnd, (a && a.days) || 0, blocked);
+    const end = spanEnd(workEnd, (a && a.bufferDays) || 0, blocked);
+    return { taxEnd, workEnd, end };
+  }
+
+  function take(pid, r) {
+    const a = { personId: pid, start: r.start, days: r.days };
+    if (r.taxDays) a.taxDays = r.taxDays;
+    if (r.bufferDays) a.bufferDays = r.bufferDays;
+    return a;
+  }
+
   function skipBlocked(cursor, blocked, sprintEnd) {
     let c = cursor;
     while (blocked && blocked.has(Math.floor(c)) && c < sprintEnd) c++;
@@ -150,7 +175,7 @@
       else {
         const owner = people.find(x => x.id === a.personId);
         const depBlocked = blockDaySet(owner && owner.blocks, opts.dates);
-        depsEnd = Math.max(depsEnd, spanEnd(a.start, a.days, depBlocked));
+        depsEnd = Math.max(depsEnd, partEnds(a.start, a, depBlocked).end);
       }
     });
     if (missing.length && strict) {
@@ -160,8 +185,29 @@
     const busy = Object.keys(assign).filter(k => assign[k].personId === pid)
       .map(k => {
         const a = assign[k];
-        return [a.start, spanEnd(a.start, a.days, blocked)];
+        return [a.start, partEnds(a.start, a, blocked).end];
       }).sort((a, b) => a[0] - b[0]);
+
+    const bufferDays = wholeDays(opts.taskBufferDays);
+    const epicTaxDays = wholeDays(opts.epicTaxDays);
+    const taxDaysAt = (cursor) => {
+      let bestEnd = -1;
+      let epic;
+      let found = false;
+      Object.keys(assign).forEach(id => {
+        const a = assign[id];
+        if (!a || a.personId !== pid) return;
+        const end = partEnds(a.start, a, blocked).end;
+        if (end <= cursor + 1e-9 && (!found || end > bestEnd)) {
+          bestEnd = end;
+          const prev = tickets.find(x => x.id === id);
+          epic = prev ? prev.epic : undefined;
+          found = true;
+        }
+      });
+      if (!found || epic === t.epic) return 0;
+      return epicTaxDays;
+    };
 
     let start = depsEnd;
     for (let guard = 0; guard < maxSprints + 2; guard++) {
@@ -180,12 +226,36 @@
         start = sprintEnd;
         continue;
       }
-      const placed = placeInSprint(Math.max(start, sprintStart), dur, blocked, busy, sprintStart, sprintEnd);
+      let cursor = Math.max(start, sprintStart);
+      let placed = null;
+      let taxDays = 0;
+      const retryCap = busy.length + 4;
+      for (let retry = 0; retry < retryCap; retry++) {
+        taxDays = taxDaysAt(cursor);
+        const fit = taxDays + dur;
+        if (fit > sprintDays + 1e-9) {
+          return { error: `${t.id} needs ${fit} days — a sprint is only ${sprintDays}.`, hint: 'Too long' };
+        }
+        const next = placeInSprint(cursor, fit, blocked, busy, sprintStart, sprintEnd);
+        if (next == null) { placed = null; break; }
+        const taxNext = taxDaysAt(next);
+        if (next > cursor + 1e-9 && taxNext !== taxDays) {
+          cursor = next;
+          continue;
+        }
+        placed = next;
+        taxDays = taxNext;
+        break;
+      }
       if (placed == null) {
         start = sprintEnd;
         continue;
       }
-      return { start: placed, days: dur, warn: missing.length ? `Scheduled before ${missing.join(', ')}` : null };
+      const end = partEnds(placed, { days: dur, taxDays, bufferDays }, blocked).end;
+      const out = { start: placed, days: dur, end, warn: missing.length ? `Scheduled before ${missing.join(', ')}` : null };
+      if (taxDays) out.taxDays = taxDays;
+      if (bufferDays) out.bufferDays = bufferDays;
+      return out;
     }
     return { error: `${t.id} would finish on day ${(start + dur).toFixed(1)} — past the sprint end.`, hint: 'Past sprint' };
   }
@@ -193,7 +263,8 @@
   const api = {
     MAX_SPRINTS, GANTT_DAY_PX,
     sprintIndex, visibleSprintCount, stepDayPx, stripLaterSprints, planAssignment,
-    blockDaySet, blockedInSprint, effectiveCap, spanEnd
+    blockDaySet, blockedInSprint, effectiveCap, spanEnd,
+    wholeDays, occupiedDays, partEnds, take
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SprintHorizon = api;

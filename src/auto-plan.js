@@ -1,7 +1,13 @@
 /** Auto-plan: epic-batched earliest-finish scheduler with same-epic stickiness for sprint planner. */
 (function (root) {
-  const DEFAULTS = { switchGainDays: 2, maxSkewPct: 25 };
+  const DEFAULTS = { switchGainDays: 2 };
   const KIND_RANK = { same: 0, idle: 1, switch: 2 };
+
+  function horizonApi() {
+    if (typeof SprintHorizon !== 'undefined') return SprintHorizon;
+    if (typeof require !== 'undefined') return require('./sprint-horizon.js');
+    return null;
+  }
 
   function criticalPath(tickets, daysOf) {
     const byId = {};
@@ -33,29 +39,20 @@
 
   function lastEpic(pid, assign, epicOf) {
     let best = null;
+    const occ = horizonApi().occupiedDays;
     Object.keys(assign).forEach(k => {
       const a = assign[k];
       if (a.personId !== pid) return;
-      const end = a.start + a.days;
+      const end = a.start + occ(a);
       if (!best || end > best.end) best = { end, epic: epicOf[k] };
     });
     return best ? best.epic : null;
-  }
-
-  function pct(used, cap) {
-    return cap > 0 ? (used / cap) * 100 : 0;
-  }
-
-  function canTake(t, p) {
-    const needed = (t.roles || []).filter(Boolean);
-    return !needed.length || needed.some(r => (p.roles || []).indexOf(r) >= 0);
   }
 
   function autoPlan(assign, people, tickets, planFn, opts) {
     const o = Object.assign({}, DEFAULTS, opts || {});
     const sprintDays = o.sprintDays;
     const daysOf = o.daysOf || (pts => pts);
-    const capOf = o.capOf || (p => p.cap);
     const next = Object.assign({}, assign);
     const epicOf = {};
     const ptsOf = {};
@@ -72,7 +69,7 @@
     const skipped = [];
 
     // Earliest finish among teammates, but a teammate already on this epic is kept
-    // unless another one finishes at least switchGainDays earlier or load skew is high.
+    // unless another one finishes at least switchGainDays earlier.
     const place = (t) => {
       const cands = [];
       let firstErr = null;
@@ -83,25 +80,18 @@
         const prev = lastEpic(p.id, next, epicOf);
         const kind = prev === null ? 'idle' : prev === t.epic ? 'same' : 'switch';
         cands.push({
-          pid: p.id, start: r.start, days: r.days, finish: r.start + r.days,
-          kind, si, cap: capOf(p, si), load: loadIn(p.id, next, ptsOf, si, sprintDays), order
+          pid: p.id, start: r.start, days: r.days,
+          taxDays: r.taxDays, bufferDays: r.bufferDays,
+          finish: r.end,
+          kind, load: loadIn(p.id, next, ptsOf, si, sprintDays), order
         });
       });
       if (!cands.length) return { hint: firstErr.hint };
       cands.sort((a, b) => a.finish - b.finish || KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.load - b.load || a.order - b.order);
       const best = cands[0];
       const stay = cands.find(c => c.kind === 'same');
-      let pick = best;
-      if (stay && stay !== best) {
-        // Mean over teammates who could take this ticket, each against their capacity in that sprint.
-        const pool = people.filter(p => canTake(t, p));
-        const teamMean = pool.reduce((s, p) => s + pct(loadIn(p.id, next, ptsOf, stay.si, sprintDays), capOf(p, stay.si)), 0) / pool.length;
-        const stayAfter = pct(stay.load + t.pts, stay.cap);
-        const gainOk = stay.finish - best.finish >= o.switchGainDays;
-        const skewOk = stayAfter - teamMean > o.maxSkewPct;
-        if (!gainOk && !skewOk) pick = stay;
-      }
-      return { pid: pick.pid, start: pick.start, days: pick.days };
+      const pick = stay && stay !== best && stay.finish - best.finish < o.switchGainDays ? stay : best;
+      return { pid: pick.pid, start: pick.start, days: pick.days, taxDays: pick.taxDays, bufferDays: pick.bufferDays };
     };
 
     // Batch by epic: finish the current epic's ready tickets before starting another epic.
@@ -126,7 +116,7 @@
       const r = place(t);
       if (r.hint) skipped.push({ id: t.id, hint: r.hint });
       else {
-        next[t.id] = { personId: r.pid, start: r.start, days: r.days };
+        next[t.id] = horizonApi().take(r.pid, r);
         planned.push(t.id);
       }
     }

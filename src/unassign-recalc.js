@@ -1,5 +1,11 @@
 /** Cascade unassign + earliest-position repack for sprint planner. */
 (function (root) {
+  function horizonApi() {
+    if (typeof SprintHorizon !== 'undefined') return SprintHorizon;
+    if (typeof require !== 'undefined') return require('./sprint-horizon.js');
+    return null;
+  }
+
   function idsToReturn(rootId, tickets, assign) {
     const remove = new Set([rootId]);
     let grew = true;
@@ -50,7 +56,7 @@
       const pid = assign[id].personId;
       const r = planFn(t, pid, next, people);
       if (r && !r.error) {
-        next[id] = { personId: pid, start: r.start, days: r.days };
+        next[id] = horizonApi().take(pid, r);
       }
     }
     return next;

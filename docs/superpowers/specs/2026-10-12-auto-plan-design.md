@@ -1,7 +1,7 @@
 # Auto-plan design
 
 **Date:** 2026-10-12  
-**Status:** implemented (v0.6.0)
+**Status:** implemented (v0.6.0). Skew (`maxSkewPct`) was removed in v0.11.0; stickiness is gain only. The body below is the v0.6.0 design.
 
 ## Goal
 

@@ -33,7 +33,8 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 
 - **Drag-and-drop assign** — drop onto a teammate; start day respects capacity, gaps, deps, and roles  
 - **Block day ranges** — optional per-person calendar `blocks` in `team.json`; gray on the Gantt, work can straddle (like weekends), effective capacity shrinks for those days  
-- **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected); keeps teammates on one epic unless switching finishes significantly earlier or load skew is high  
+- **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected); keeps teammates on one epic unless switching finishes at least `gain` days earlier  
+- **Task buffer and switch tax.** Header day counts, both default 0. Buffer adds that many days after the estimate on every ticket. Switch tax adds that many days before the estimate when the previous ticket on that person is another epic. Neither counts as story points. Header edits last for the session. `sprint.schedule` in `tickets.json` stores the pair.
 - **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Save tickets**  
 
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
@@ -51,7 +52,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 
 1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch.  
 2. Drag a glowing (ready) ticket onto a teammate; click a Gantt bar to unassign.
-3. Click **Auto-plan** to schedule everything still unassigned; tune `gain ≥` (days) and `skew >` (%) in the header to control how strongly teammates stay on one epic (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). One ⌘Z undoes the whole run.  
+3. Click **Auto-plan** to schedule everything still unassigned; tune `gain ≥` (days) in the header to control how strongly teammates stay on one epic (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). `buffer` and `switch tax` are day counts beside gain. One ⌘Z undoes the whole run, and one ⌘Z also undoes a buffer or switch-tax change.
 4. Use **Features** checkboxes to hide a slice (e.g. turn off `3ds`); deps bridge across hidden tickets.  
 5. Turn on **Edit** to change estimates or dependencies, or **+ New ticket** for a new backlog row (saved with **Save tickets**).  
 6. Toggle **Multi-sprint** when work won’t fit in one sprint.  
@@ -61,7 +62,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 
 | File | Role |
 |------|------|
-| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan`: `switchGainDays`, `maxSkewPct`), epics, sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `features`, optional `roles`) |
+| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan.switchGainDays`, optional `sprint.schedule.taskBufferDays` and `sprint.schedule.epicTaxDays`), epics, sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `features`, optional `roles`) |
 | `data/team.json` | Role catalog (`roles` ids) + people (`id`, `name`, `roles`, `capacity`, optional `blocks: [{ start, end }]` ISO dates) |
 | `sprint-plan.json` | Optional saved schedule (`gantt`, `capacityPlan`, totals, optional `featureFlags`) |
 
@@ -77,7 +78,8 @@ Reload reads from disk. **Save tickets** / **Save plan** trigger browser downloa
 - On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored).  
 - Rows that don’t match a ticket or person are skipped; assignments are **repacked** so capacity and deps stay consistent.  
 - **Save tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off. Plan totals still omit hidden tickets and use bridged deps.  
-- Auto-plan knobs come from `sprint.autoPlan` in `tickets.json` (defaults `switchGainDays: 2`, `maxSkewPct: 25`). Header edits apply for the session only and are not saved to `sprint-plan.json`; Save tickets keeps the JSON `sprint.autoPlan`.
+- Auto-plan gain comes from `sprint.autoPlan.switchGainDays` in `tickets.json` (default `2`). Header edits apply for the session only and are not saved to `sprint-plan.json`; Save tickets keeps the JSON `sprint.autoPlan`.
+- Task buffer and switch tax come from `sprint.schedule` in `tickets.json` (`taskBufferDays`, `epicTaxDays`, each default `0`). Header edits apply for the session only and are not written back onto the loaded sprint. Save tickets keeps the JSON `sprint.schedule`. Changing either day count repacks the board. A ticket that no longer fits leaves the board.
 - Put a downloaded `sprint-plan.json` next to the HTML to auto-load on startup, or use **Load plan**.
 - The header shows `Plan: <file name>` for the last loaded plan (auto-loaded or via **Load plan**), so you can tell several saved plans apart.
 

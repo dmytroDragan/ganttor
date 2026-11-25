@@ -14,7 +14,7 @@ function run(tickets, pre, over, ppl) {
     sprintDays: 10, maxSprints: 1, daysOf, strict: true
   });
   return AP.autoPlan(pre, ppl || people, tickets, planFn, Object.assign({
-    sprintDays: 10, daysOf, switchGainDays: 2, maxSkewPct: 25
+    sprintDays: 10, daysOf, switchGainDays: 2
   }, over));
 }
 
@@ -49,8 +49,8 @@ function switches(assign, tickets) {
 
 {
   const tk = [t('A1', 'A', 2), t('A2', 'A', 2), t('A3', 'A', 2), t('B1', 'B', 2), t('B2', 'B', 2), t('B3', 'B', 2)];
-  const sticky = run(tk, {}, { switchGainDays: 99, maxSkewPct: 1000 });
-  const eager = run(tk, {}, { switchGainDays: 0, maxSkewPct: 1000 });
+  const sticky = run(tk, {}, { switchGainDays: 99 });
+  const eager = run(tk, {}, { switchGainDays: 0 });
   assert.strictEqual(switches(sticky.assign, tk), 0, 'epic batching keeps each teammate on one epic');
   assert.ok(switches(eager.assign, tk) > 0, 'pure earliest-finish spreads epics across teammates');
 }
@@ -58,8 +58,8 @@ function switches(assign, tickets) {
 {
   const tk = [t('Y0', 'Y', 6), t('X0', 'X', 2), t('Y1', 'Y', 2)];
   const pre = { Y0: { personId: 'p1', start: 0, days: 6 }, X0: { personId: 'p2', start: 0, days: 2 } };
-  const stays = run(tk, pre, { switchGainDays: 99, maxSkewPct: 1000 });
-  const switches2 = run(tk, pre, { switchGainDays: 2, maxSkewPct: 1000 });
+  const stays = run(tk, pre, { switchGainDays: 99 });
+  const switches2 = run(tk, pre, { switchGainDays: 2 });
   assert.strictEqual(stays.assign.Y1.personId, 'p1', 'gain below threshold keeps sticky teammate');
   assert.strictEqual(switches2.assign.Y1.personId, 'p2', 'gain at/above threshold switches to earlier finish');
 }
@@ -67,10 +67,9 @@ function switches(assign, tickets) {
 {
   const tk = [t('Y0', 'Y', 8), t('X0', 'X', 2), t('Y1', 'Y', 2)];
   const pre = { Y0: { personId: 'p1', start: 0, days: 8 }, X0: { personId: 'p2', start: 0, days: 2 } };
-  const noSkew = run(tk, pre, { switchGainDays: 99, maxSkewPct: 1000 });
-  const skewed = run(tk, pre, { switchGainDays: 99, maxSkewPct: 20 });
-  assert.strictEqual(noSkew.assign.Y1.personId, 'p1', 'without skew override sticky teammate keeps the ticket');
-  assert.strictEqual(skewed.assign.Y1.personId, 'p2', 'skew above threshold overrides stickiness');
+  const stays = run(tk, pre, { switchGainDays: 99 });
+  assert.strictEqual(stays.assign.Y1.personId, 'p1', 'load imbalance does not override a gain below threshold');
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(AP.DEFAULTS, 'maxSkewPct'), false);
 }
 
 {
@@ -99,37 +98,18 @@ function switches(assign, tickets) {
 }
 
 {
-  // Teammates who cannot take the ticket do not lower the skew mean.
-  const ppl = [
-    { id: 'p1', name: 'Ann A', roles: ['frontend'], cap: 20 },
-    { id: 'p2', name: 'Ben B', roles: ['frontend'], cap: 20 },
-    { id: 'p3', name: 'Cy C', roles: ['qa'], cap: 20 },
-    { id: 'p4', name: 'Di D', roles: ['qa'], cap: 20 }
-  ];
-  const tk = [t('Y0', 'Y', 6, [], ['frontend']), t('Y1', 'Y', 2, [], ['frontend'])];
-  const pre = { Y0: { personId: 'p1', start: 0, days: 6 } };
-  const r = run(tk, pre, { switchGainDays: 99, maxSkewPct: 25 }, ppl);
-  assert.strictEqual(r.assign.Y1.personId, 'p1', 'QA teammates do not lower the skew mean');
-}
-
-{
-  // Skew compares each teammate against their effective capacity (blocked days removed).
-  const dates = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9'];
-  const ppl = [
-    { id: 'p1', name: 'Ann A', roles: [], cap: 20, blocks: [{ start: 'd5', end: 'd9' }] },
-    { id: 'p2', name: 'Ben B', roles: [], cap: 20, blocks: [] }
-  ];
-  const tk = [t('Y0', 'Y', 2), t('Y1', 'Y', 2)];
-  const pre = { Y0: { personId: 'p1', start: 0, days: 2 } };
-  const planFn = (x, pid, a, p) => H.planAssignment(x, pid, a, p, tk, {
-    sprintDays: 10, maxSprints: 1, daysOf, strict: true, dates
+  const tk = [t('Y0', 'Y', 6), t('X0', 'X', 2), t('Y1', 'Y', 2)];
+  const pre = { Y0: { personId: 'p1', start: 0, days: 6 }, X0: { personId: 'p2', start: 0, days: 2 } };
+  const planFn = (ticket, pid, a, p) => H.planAssignment(ticket, pid, a, p, tk, {
+    sprintDays: 10, maxSprints: 1, daysOf, strict: true,
+    taskBufferDays: 1, epicTaxDays: 1
   });
-  const capOf = (p, si) => H.effectiveCap(p.cap, 10, H.blockedInSprint(H.blockDaySet(p.blocks, dates), si, 10));
-  const opts = { sprintDays: 10, daysOf, switchGainDays: 99, maxSkewPct: 25 };
-  const authored = AP.autoPlan(pre, ppl, tk, planFn, opts);
-  const effective = AP.autoPlan(pre, ppl, tk, planFn, Object.assign({ capOf }, opts));
-  assert.strictEqual(authored.assign.Y1.personId, 'p1', 'authored capacity: skew 15 keeps the ticket');
-  assert.strictEqual(effective.assign.Y1.personId, 'p2', 'effective capacity: skew 30 switches');
+  const r = AP.autoPlan(pre, people, tk, planFn, {
+    sprintDays: 10, daysOf, switchGainDays: 4
+  });
+  assert.strictEqual(r.assign.Y1.personId, 'p1', 'padded sticky finish inside the gain threshold keeps the ticket');
+  assert.strictEqual(r.assign.Y1.bufferDays, 1);
+  assert.strictEqual(r.assign.Y1.taxDays, undefined);
 }
 
 console.log('ok — auto-plan');

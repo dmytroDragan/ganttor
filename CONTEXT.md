@@ -41,12 +41,16 @@ A one-click pass that schedules every remaining visible ticket onto the team thr
 _Avoid_: Auto-assign, optimizer, solver (implementation jargon)
 
 **Epic switch**:
-A teammate's most recently ending scheduled ticket belongs to a different epic than the ticket being placed. Auto-plan avoids these unless the gain or skew threshold overrides.
+A teammate's most recently ending scheduled ticket belongs to a different epic than the ticket being placed. Auto-plan avoids these unless the gain threshold overrides.
 _Avoid_: Context switch (unless describing the goal)
 
-**Skew**:
-How far a teammate's load in one sprint sits above the average of teammates who could take the ticket, in percentage points of their effective capacity.
-_Avoid_: Imbalance, variance
+**Task buffer**:
+Extra working days after the estimate on every ticket. The header value is a number of days, the same for every ticket. The default is 0. These days are not story points. The buffer may run past the sprint end, and it still blocks that person and dependent tickets.
+_Avoid_: Padding, slack, story points
+
+**Switch tax**:
+Extra working days before the estimate when the ticket just before this placement on the same person belongs to another epic. The first ticket on a person pays none. The same epic pays none. The header value is a number of days. The default is 0. These days are not story points. The tax plus the estimate must fit in the sprint.
+_Avoid_: Context switch
 
 **Block**:
 A per-person inclusive calendar date range (`blocks[].start` / `end`) when that teammate cannot take work. Mapped onto working-day columns; tickets may straddle a block (work before and after). Authored capacity is unchanged; effective capacity shrinks by blocked working days in the sprint.

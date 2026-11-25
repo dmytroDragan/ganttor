@@ -138,8 +138,11 @@
         <label class="field" title="Auto-plan: minimum finish-day gain (days) that justifies switching a teammate to another epic">
           gain ≥ <input type="number" min="0" step="0.5" value="{{ autoGain }}" onChange="{{ onAutoGain }}"> d
         </label>
-        <label class="field" title="Auto-plan: switch a teammate when their sprint load is more than this many points above the team average">
-          skew > <input type="number" min="0" step="5" value="{{ autoSkew }}" onChange="{{ onAutoSkew }}"> %
+        <label class="field" title="Extra days after the estimate on every ticket. Does not count as story points.">
+          buffer <input type="number" min="0" step="1" value="{{ bufferDays }}" onChange="{{ onBufferDays }}"> d
+        </label>
+        <label class="field" title="Extra days before the estimate when the previous ticket on that person is another epic. Does not count as story points.">
+          switch tax <input type="number" min="0" step="1" value="{{ taxDays }}" onChange="{{ onTaxDays }}"> d
         </label>
       </div>
       <div class="cmd-group cmd-end">
@@ -344,22 +347,33 @@
 
               <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="0">
                 <div onClick="{{ b.onClick }}" onMouseEnter="{{ b.onEnter }}" onMouseLeave="{{ b.onLeave }}" title="{{ b.tip }}"
-                  style="position:absolute;top:{{ barTop }}px;height:{{ barH }}px;left:{{ b.left }}%;width:{{ b.width }}%;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:9px;cursor:pointer;overflow:hidden;background:{{ b.bg }};border:{{ b.border }};box-shadow:{{ b.shadow }};transform:{{ b.transform }};animation:barIn .4s cubic-bezier(.2,.9,.3,1.35) both;transition:transform .18s,box-shadow .18s">
-                  <sc-if value="{{ b.showLabel }}" hint-placeholder-val="{{ true }}">
-                    <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;white-space:nowrap;color:{{ b.ink }}">{{ b.id }}</span>
+                  style="position:absolute;top:{{ barTop }}px;height:{{ barH }}px;left:{{ b.left }}%;width:{{ b.width }}%;border-radius:9px;cursor:pointer;overflow:hidden;background:{{ b.bg }};border:{{ b.border }};box-shadow:{{ b.shadow }};transform:{{ b.transform }};animation:barIn .4s cubic-bezier(.2,.9,.3,1.35) both;transition:transform .18s,box-shadow .18s">
+                  <sc-if value="{{ b.showHatch }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute;left:0;top:0;bottom:0;width:{{ b.taxPct }}%;background:{{ b.hatch }};pointer-events:none"></div>
+                    <div style="position:absolute;right:0;top:0;bottom:0;width:{{ b.bufPct }}%;background:{{ b.hatch }};pointer-events:none"></div>
                   </sc-if>
-                  <sc-if value="{{ b.showTitle }}" hint-placeholder-val="{{ false }}">
-                    <span style="font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ b.ink }};opacity:.72">{{ b.title }}</span>
-                  </sc-if>
-                  <sc-if value="{{ b.warn }}" hint-placeholder-val="{{ false }}">
-                    <span title="{{ b.warn }}" style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:oklch(0.52 0.16 55)">!</span>
-                  </sc-if>
+                  <div style="{{ b.labelStyle }}">
+                    <sc-if value="{{ b.showLabel }}" hint-placeholder-val="{{ true }}">
+                      <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;white-space:nowrap;color:{{ b.ink }}">{{ b.id }}</span>
+                    </sc-if>
+                    <sc-if value="{{ b.showTitle }}" hint-placeholder-val="{{ false }}">
+                      <span style="font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ b.ink }};opacity:.72">{{ b.title }}</span>
+                    </sc-if>
+                    <sc-if value="{{ b.warn }}" hint-placeholder-val="{{ false }}">
+                      <span title="{{ b.warn }}" style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:oklch(0.52 0.16 55)">!</span>
+                    </sc-if>
+                  </div>
                 </div>
               </sc-for>
 
               <sc-if value="{{ r.preview }}" hint-placeholder-val="{{ false }}">
-                <div style="position:absolute;top:{{ barTop }}px;height:{{ barH }}px;left:{{ r.preview.left }}%;width:{{ r.preview.width }}%;display:flex;align-items:center;justify-content:center;border-radius:9px;pointer-events:none;background:{{ r.preview.bg }};border:{{ r.preview.border }};animation:popIn .16s ease both">
-                  <span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.02em;white-space:nowrap;color:{{ r.preview.ink }}">{{ r.preview.label }}</span>
+                <div style="position:absolute;top:{{ barTop }}px;height:{{ barH }}px;left:{{ r.preview.left }}%;width:{{ r.preview.width }}%;display:flex;align-items:center;justify-content:center;border-radius:9px;pointer-events:none;overflow:hidden;background:{{ r.preview.bg }};border:{{ r.preview.border }};animation:popIn .16s ease both">
+                  <sc-if value="{{ r.preview.showHatch }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute;left:0;top:0;bottom:0;width:{{ r.preview.taxPct }}%;background:{{ r.preview.hatch }}"></div>
+                    <div style="position:absolute;left:{{ r.preview.workLeft }}%;top:0;bottom:0;width:{{ r.preview.workPct }}%;background:{{ r.preview.solid }}"></div>
+                    <div style="position:absolute;right:0;top:0;bottom:0;width:{{ r.preview.bufPct }}%;background:{{ r.preview.hatch }}"></div>
+                  </sc-if>
+                  <span style="position:relative;z-index:1;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.02em;white-space:nowrap;color:{{ r.preview.ink }}">{{ r.preview.label }}</span>
                 </div>
               </sc-if>
 
@@ -524,6 +538,7 @@ class Component extends DCLogic {
     multiSprint: false,
     featureFlags: {},
     autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS),
+    scheduleOpts: { taskBufferDays: 0, epicTaxDays: 0 },
     ganttDayPx: 58,
     graphEdit: false,
     pendingParent: null,
@@ -544,7 +559,14 @@ class Component extends DCLogic {
     if (tk.status === 'fulfilled' && tk.value) {
       const d = tk.value;
       if (d.sprint) this.SPRINT = Object.assign({}, this.SPRINT, d.sprint);
-      this.setState({ autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS, this.SPRINT.autoPlan || {}) });
+      const sch = this.SPRINT.schedule || {};
+      this.setState({
+        autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS, this.SPRINT.autoPlan || {}),
+        scheduleOpts: {
+          taskBufferDays: SprintHorizon.wholeDays(sch.taskBufferDays),
+          epicTaxDays: SprintHorizon.wholeDays(sch.epicTaxDays)
+        }
+      });
       if (Array.isArray(d.epics) && d.epics.length) this.EPICS = d.epics;
       if (d.sizes) {
         const sz = {};
@@ -663,7 +685,9 @@ class Component extends DCLogic {
         maxSprints: multiSprint ? SprintHorizon.MAX_SPRINTS : 1,
         daysOf: (pts) => this.days(pts),
         strict: this.strict(),
-        dates: this.dateIsos(multiSprint ? SprintHorizon.MAX_SPRINTS : 1)
+        dates: this.dateIsos(multiSprint ? SprintHorizon.MAX_SPRINTS : 1),
+        taskBufferDays: (this.state.scheduleOpts && this.state.scheduleOpts.taskBufferDays) || 0,
+        epicTaxDays: (this.state.scheduleOpts && this.state.scheduleOpts.epicTaxDays) || 0
       })
     );
     if (!multiSprint) packed = SprintHorizon.stripLaterSprints(packed, this.sprintDays());
@@ -908,6 +932,10 @@ class Component extends DCLogic {
       assign: s.assign,
       multiSprint: !!s.multiSprint,
       featureFlags: Object.assign({}, s.featureFlags || {}),
+      scheduleOpts: {
+        taskBufferDays: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0,
+        epicTaxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0
+      },
       tickets: GraphEdit.cloneTickets(this.TICKETS)
     };
   }
@@ -919,7 +947,11 @@ class Component extends DCLogic {
       people: snap.people,
       assign: snap.assign,
       multiSprint: !!snap.multiSprint,
-      featureFlags: Object.assign({}, snap.featureFlags || {})
+      featureFlags: Object.assign({}, snap.featureFlags || {}),
+      scheduleOpts: {
+        taskBufferDays: (snap.scheduleOpts && snap.scheduleOpts.taskBufferDays) || 0,
+        epicTaxDays: (snap.scheduleOpts && snap.scheduleOpts.epicTaxDays) || 0
+      }
     };
   }
 
@@ -1108,7 +1140,44 @@ class Component extends DCLogic {
   assignEnd(a, people, dates) {
     const p = (people || this.state.people).find(x => x.id === a.personId);
     const blocked = SprintHorizon.blockDaySet(p && p.blocks, dates || this.dateIsos());
-    return SprintHorizon.spanEnd(a.start, a.days, blocked);
+    return SprintHorizon.partEnds(a.start, a, blocked).end;
+  }
+
+  barSegments(start, a, blocked, hue) {
+    const parts = SprintHorizon.partEnds(start, a, blocked);
+    const end = parts.end;
+    const span = end - start;
+    const taxPct = span > 1e-9 ? ((parts.taxEnd - start) / span) * 100 : 0;
+    const bufPct = span > 1e-9 ? ((end - parts.workEnd) / span) * 100 : 0;
+    const showHatch = taxPct > 1e-6 || bufPct > 1e-6;
+    return {
+      end, showHatch, taxPct, bufPct,
+      workLeft: taxPct,
+      workPct: Math.max(0, 100 - taxPct - bufPct),
+      hatch: `repeating-linear-gradient(-45deg, oklch(0.965 0.03 ${hue}) 0 4px, oklch(0.99 0.012 ${hue}) 4px 8px)`,
+      solid: `oklch(0.93 0.055 ${hue})`,
+      labelStyle: showHatch
+        ? `position:absolute;z-index:1;left:${taxPct}%;right:${bufPct}%;top:0;bottom:0;display:flex;align-items:center;gap:6px;padding:0 9px;box-sizing:border-box;overflow:hidden`
+        : 'position:relative;z-index:1;height:100%;display:flex;align-items:center;gap:6px;padding:0 9px;box-sizing:border-box'
+    };
+  }
+
+  onScheduleDays(key, raw) {
+    const v = SprintHorizon.wholeDays(raw);
+    const s = this.state;
+    const cur = (s.scheduleOpts && s.scheduleOpts[key]) || 0;
+    if (v === cur) return;
+    const scheduleOpts = Object.assign({ taskBufferDays: 0, epicTaxDays: 0 }, s.scheduleOpts, { [key]: v });
+    const tickets = this.visibleTickets();
+    const packed = UnassignRecalc.repackAssign(
+      s.assign, s.people, tickets,
+      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p, scheduleOpts)
+    );
+    const gone = Object.keys(s.assign).filter(id => !packed[id]);
+    this.commit(() => ({ scheduleOpts, assign: packed }));
+    const name = key === 'taskBufferDays' ? 'Buffer' : 'Switch tax';
+    if (gone.length) this.say('warn', `${name} ${v}d · ${gone.join(', ')} left the board`);
+    else this.say('ok', `${name} ${v}d`);
   }
 
   effCapHorizon(p, nVisible, sprint, dates) {
@@ -1120,13 +1189,16 @@ class Component extends DCLogic {
     return sum;
   }
 
-  planWithTickets(tickets, t, pid, assign, people) {
+  planWithTickets(tickets, t, pid, assign, people, schedule) {
+    const sch = schedule || this.state.scheduleOpts || {};
     return SprintHorizon.planAssignment(t, pid, assign, people, tickets, {
       sprintDays: this.sprintDays(),
       maxSprints: this.state.multiSprint ? SprintHorizon.MAX_SPRINTS : 1,
       daysOf: (pts) => this.days(pts),
       strict: this.strict(),
-      dates: this.dateIsos()
+      dates: this.dateIsos(),
+      taskBufferDays: sch.taskBufferDays || 0,
+      epicTaxDays: sch.epicTaxDays || 0
     });
   }
 
@@ -1238,14 +1310,12 @@ class Component extends DCLogic {
     const s = this.state;
     const tickets = this.visibleTickets();
     const sprintDays = this.sprintDays();
-    const dates = this.dateIsos();
     const { assign, planned, skipped } = AutoPlan.autoPlan(
       s.assign, s.people, tickets,
       (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p),
       Object.assign({
         sprintDays,
-        daysOf: (pts) => this.days(pts),
-        capOf: (p, si) => SprintHorizon.effectiveCap(p.cap, sprintDays, SprintHorizon.blockedInSprint(SprintHorizon.blockDaySet(p.blocks, dates), si, sprintDays))
+        daysOf: (pts) => this.days(pts)
       }, s.autoPlanOpts)
     );
     const more = skipped.length > 3 ? `, +${skipped.length - 3} more` : '';
@@ -1318,7 +1388,7 @@ class Component extends DCLogic {
       return;
     }
     const p = this.state.people.find(x => x.id === pid);
-    this.commit(s => ({ assign: Object.assign({}, s.assign, { [t.id]: { personId: pid, start: r.start, days: r.days } }) }));
+    this.commit(s => ({ assign: Object.assign({}, s.assign, { [t.id]: SprintHorizon.take(pid, r) }) }));
     const sprint = this.sprintDays();
     const si = SprintHorizon.sprintIndex(r.start, sprint);
     const dayIn = r.start - si * sprint + 1;
@@ -1771,7 +1841,8 @@ class Component extends DCLogic {
       const bars = Object.keys(s.assign).filter(k => s.assign[k].personId === p.id).map(k => {
         const a = s.assign[k]; const t = this.ticket(k);
         const hue = (this.epic(t.epic) || { hue: 40 }).hue;
-        const end = SprintHorizon.spanEnd(a.start, a.days, pBlocked);
+        const seg = this.barSegments(a.start, a, pBlocked, hue);
+        const end = seg.end;
         const span = end - a.start;
         const wpc = (span / totalDays) * 100;
         const lit = hover === k;
@@ -1779,18 +1850,23 @@ class Component extends DCLogic {
         const dayIn = a.start - si * sprint + 1;
         const dayEnd = end - si * sprint;
         const where = si > 0 ? `sprint ${si + 1} day ${dayIn.toFixed(dayIn % 1 ? 1 : 0)}–${dayEnd.toFixed(dayEnd % 1 ? 1 : 0)}` : `day ${dayIn.toFixed(dayIn % 1 ? 1 : 0)}–${end.toFixed(end % 1 ? 1 : 0)}`;
-        const spanNote = span > a.days + 1e-9 ? ` · ${a.days}d work · spans block` : '';
+        const notes = [`${a.days}d work`];
+        if (a.taxDays) notes.push(`${a.taxDays}d switch tax`);
+        if (a.bufferDays) notes.push(`${a.bufferDays}d buffer`);
+        const spanNote = span > SprintHorizon.occupiedDays(a) + 1e-9 ? ' · spans block' : '';
         return {
           id: k, title: t.title,
           left: (a.start / totalDays) * 100, width: wpc,
           showLabel: wpc > 6.5, showTitle: true,
-          bg: `oklch(0.93 0.055 ${hue})`,
+          bg: seg.solid,
+          showHatch: seg.showHatch, taxPct: seg.taxPct, bufPct: seg.bufPct,
+          hatch: seg.hatch, labelStyle: seg.labelStyle,
           border: `1px solid oklch(0.84 0.08 ${hue})`,
           ink: `oklch(0.4 0.11 ${hue})`,
           shadow: lit ? `0 8px 18px oklch(0.6 0.09 ${hue} / .3)` : '0 1px 2px rgba(40,34,22,.07)',
           transform: lit ? 'translateY(-2px)' : 'none',
           warn: violation[k] || null,
-          tip: `${t.id} · ${t.title} — ${t.pts} pts, ${a.days}d, ${where}${spanNote}. Click to unassign.${violation[k] ? ' ⚠ ' + violation[k] : ''}`,
+          tip: `${t.id} · ${t.title} — ${t.pts} pts, ${notes.join(', ')}, ${where}${spanNote}. Click to unassign.${violation[k] ? ' ⚠ ' + violation[k] : ''}`,
           onClick: () => this.unassign(k),
           onEnter: () => this.setState({ hover: k }),
           onLeave: () => this.setState(st => (st.hover === k ? { hover: null } : null))
@@ -1805,13 +1881,15 @@ class Component extends DCLogic {
           const hue = (this.epic(dragT.epic) || { hue: 40 }).hue;
           const psi = SprintHorizon.sprintIndex(r.start, sprint);
           const pday = r.start - psi * sprint + 1;
-          const pend = SprintHorizon.spanEnd(r.start, r.days, pBlocked);
+          const seg = this.barSegments(r.start, { days: r.days, taxDays: r.taxDays, bufferDays: r.bufferDays }, pBlocked, hue);
           preview = {
-            left: (r.start / totalDays) * 100, width: ((pend - r.start) / totalDays) * 100,
-            bg: `oklch(0.97 0.03 ${hue} / .85)`,
+            left: (r.start / totalDays) * 100, width: ((seg.end - r.start) / totalDays) * 100,
+            bg: seg.showHatch ? 'transparent' : `oklch(0.97 0.03 ${hue} / .85)`,
             border: `1.5px dashed oklch(0.7 0.1 ${hue})`,
             ink: `oklch(0.45 0.11 ${hue})`,
-            label: psi > 0 ? `s${psi + 1} d${pday.toFixed(pday % 1 ? 1 : 0)}` : `day ${pday.toFixed(pday % 1 ? 1 : 0)}`
+            label: psi > 0 ? `s${psi + 1} d${pday.toFixed(pday % 1 ? 1 : 0)}` : `day ${pday.toFixed(pday % 1 ? 1 : 0)}`,
+            showHatch: seg.showHatch, taxPct: seg.taxPct, bufPct: seg.bufPct,
+            workLeft: seg.workLeft, workPct: seg.workPct, hatch: seg.hatch, solid: seg.solid
           };
         }
       }
@@ -1916,9 +1994,12 @@ class Component extends DCLogic {
       sprintName: this.SPRINT.name, sprintSub,
       planFile: s.planFile, showPlanFile: !!s.planFile,
       undo: this.undo, redo: this.redo, clearAll: this.clearAll, addPerson: this.addPerson,
-      autoPlan: this.autoPlan, autoGain: s.autoPlanOpts.switchGainDays, autoSkew: s.autoPlanOpts.maxSkewPct,
+      autoPlan: this.autoPlan, autoGain: s.autoPlanOpts.switchGainDays,
       onAutoGain: (e) => this.setAutoPlanOpt('switchGainDays', e.target.value),
-      onAutoSkew: (e) => this.setAutoPlanOpt('maxSkewPct', e.target.value),
+      bufferDays: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0,
+      taxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0,
+      onBufferDays: (e) => this.onScheduleDays('taskBufferDays', e.target.value),
+      onTaxDays: (e) => this.onScheduleDays('epicTaxDays', e.target.value),
       savePlan: this.savePlan, loadPlan: this.loadPlan, downloadTickets: this.downloadTickets, savedNote: s.savedAt ? 'Saved ' + s.savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null,
       undoColor: s.past.length ? '#1B1A17' : '#BDB6A9',
       redoColor: s.future.length ? '#1B1A17' : '#BDB6A9',
