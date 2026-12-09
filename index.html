@@ -1398,7 +1398,8 @@ class Component extends DCLogic {
       (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p),
       Object.assign({
         sprintDays,
-        daysOf: (pts) => this.days(pts)
+        daysOf: (pts) => this.days(pts),
+        gates: this.visibleGates()
       }, s.autoPlanOpts)
     );
     const more = skipped.length > 3 ? `, +${skipped.length - 3} more` : '';

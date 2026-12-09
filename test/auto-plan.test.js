@@ -112,4 +112,22 @@ function switches(assign, tickets) {
   assert.strictEqual(r.assign.Y1.taxDays, undefined);
 }
 
+{
+  const tk = [t('A', 'X', 2), t('B', 'Y', 2), t('C', 'X', 2, ['G1'])];
+  const gates = [{ id: 'G1', title: 'Ready', deps: ['A', 'B'] }];
+  const order = [];
+  const planFn = (ticket, pid, a, p) => {
+    const r = H.planAssignment(ticket, pid, a, p, tk, {
+      sprintDays: 10, maxSprints: 1, daysOf, strict: true, gates
+    });
+    if (!r.error) order.push(ticket.id);
+    return r;
+  };
+  const r = AP.autoPlan({}, people, tk, planFn, { sprintDays: 10, daysOf, gates });
+  assert.ok(r.assign.A && r.assign.B && r.assign.C, 'gate members and the child are planned');
+  assert.ok(!r.skipped.some(s => s.id === 'C'), 'child is not skipped while members are still unplaced: ' + JSON.stringify(r.skipped));
+  assert.ok(order.indexOf('A') < order.indexOf('C') && order.indexOf('B') < order.indexOf('C'), 'child is placed only after both members, got ' + order.join(','));
+  assert.ok(r.assign.C.start >= Math.max(r.assign.A.start + r.assign.A.days, r.assign.B.start + r.assign.B.days));
+}
+
 console.log('ok — auto-plan');

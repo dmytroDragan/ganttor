@@ -67,6 +67,24 @@
     const pending = new Set(tickets.filter(t => !assign[t.id]).map(t => t.id));
     const planned = [];
     const skipped = [];
+    const gateById = {};
+    (o.gates || []).forEach(g => { if (g && g.id) gateById[g.id] = g; });
+    // A gate is not a ticket, so it is never pending. Walk through it to the
+    // tickets it stands for, or a child looks ready while those are unplaced.
+    const blockedBy = (id, seen) => {
+      if (seen[id]) return false;
+      const g = gateById[id];
+      if (!g) return pending.has(id);
+      seen[id] = true;
+      return (g.deps || []).some(d => blockedBy(d, seen));
+    };
+    const unmet = (id, seen) => {
+      if (seen[id]) return false;
+      const g = gateById[id];
+      if (!g) return !!(tickById[id] && !next[id]);
+      seen[id] = true;
+      return (g.deps || []).some(d => unmet(d, seen));
+    };
 
     // Earliest finish among teammates, but a teammate already on this epic is kept
     // unless another one finishes at least switchGainDays earlier.
@@ -98,13 +116,13 @@
     let cur = null;
     while (pending.size) {
       const ready = [...pending].map(id => tickById[id])
-        .filter(t => !(t.deps || []).some(d => pending.has(d)));
+        .filter(t => !(t.deps || []).some(d => blockedBy(d, {})));
       if (!ready.length) {
         // Dependency cycle: nothing can start.
         [...pending].forEach(id => skipped.push({ id, hint: 'Blocked' }));
         break;
       }
-      const orphans = ready.filter(t => (t.deps || []).some(d => tickById[d] && !next[d]));
+      const orphans = ready.filter(t => (t.deps || []).some(d => unmet(d, {})));
       if (orphans.length) {
         orphans.forEach(t => { pending.delete(t.id); skipped.push({ id: t.id, hint: 'Blocked' }); });
         continue;
