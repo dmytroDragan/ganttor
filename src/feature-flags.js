@@ -45,12 +45,13 @@
     return out;
   }
 
-  function projectTickets(tickets, featureFlags) {
+  function projectTickets(tickets, featureFlags, gates) {
     const list = tickets || [];
     const byId = {};
     list.forEach(t => { byId[t.id] = t; });
     const visible = {};
     list.forEach(t => { if (isVisible(t, featureFlags)) visible[t.id] = true; });
+    (gates || []).forEach(g => { visible[g.id] = true; });
     return list.filter(t => visible[t.id]).map(t => {
       const next = Object.assign({}, t, { deps: bridgeParents(t.id, byId, visible) });
       if (Array.isArray(t.features)) next.features = t.features.slice();
@@ -59,7 +60,18 @@
     });
   }
 
-  const api = { isVisible, listFeatures, projectTickets };
+  function projectGates(gates, tickets, featureFlags) {
+    const list = gates || [];
+    const byId = {};
+    (tickets || []).forEach(t => { byId[t.id] = t; });
+    list.forEach(g => { byId[g.id] = g; });
+    const visible = {};
+    (tickets || []).forEach(t => { if (isVisible(t, featureFlags)) visible[t.id] = true; });
+    list.forEach(g => { visible[g.id] = true; });
+    return list.map(g => Object.assign({}, g, { deps: bridgeParents(g.id, byId, visible) }));
+  }
+
+  const api = { isVisible, listFeatures, projectTickets, projectGates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FeatureFlags = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

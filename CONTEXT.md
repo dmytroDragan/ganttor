@@ -20,6 +20,10 @@ _Avoid_: Open ticket, unassigned role
 A directed prerequisite edge: child ticket lists parent ids in `deps` (parent must be done before child).
 _Avoid_: Link, blocker (unless UI copy)
 
+**Gate**:
+A stand-in for a set of tickets, stored in a `gates` array beside `tickets` as `{ id, title, deps }`. Deps are ticket ids or other gate ids, and a ticket may name a gate id in its `deps`. A gate has no points, epic, roles, or assignee. Its finish is not stored: it is the latest end among its deps, including buffer and switch tax. A dep with no assignment leaves the gate unmet. A ticket that depends on the gate may start at that finish and no earlier.
+_Avoid_: Block (a block is a person's unavailable days), ticket (a gate carries no work)
+
 **Feature**:
 A named slice tag on a ticket (`features` string array). Used only for feature flags, not for epic grouping.
 _Avoid_: Tag, label, epic (epic is a separate grouping)

@@ -167,20 +167,44 @@
       return { error: `${first} has ${p.cap} pts per sprint — ${t.id} needs ${t.pts}.`, hint: 'Over capacity' };
     }
 
-    let depsEnd = 0;
-    const missing = [];
-    (t.deps || []).forEach(d => {
-      const a = assign[d];
-      if (!a) missing.push(d);
-      else {
+    const gateById = {};
+    (opts.gates || []).forEach(g => { gateById[g.id] = g; });
+    const depEnd = (d, unmet, seen) => {
+      const g = gateById[d];
+      if (!g) {
+        const a = assign[d];
+        if (!a) { unmet.push(d); return 0; }
         const owner = people.find(x => x.id === a.personId);
         const depBlocked = blockDaySet(owner && owner.blocks, opts.dates);
-        depsEnd = Math.max(depsEnd, partEnds(a.start, a, depBlocked).end);
+        return partEnds(a.start, a, depBlocked).end;
       }
+      if (seen[d]) return 0;
+      seen[d] = true;
+      let end = 0;
+      (g.deps || []).forEach(m => { end = Math.max(end, depEnd(m, unmet, seen)); });
+      return end;
+    };
+
+    let depsEnd = 0;
+    const missing = [];
+    const unmetGates = [];
+    (t.deps || []).forEach(d => {
+      if (!gateById[d]) {
+        depsEnd = Math.max(depsEnd, depEnd(d, missing, {}));
+        return;
+      }
+      const unmet = [];
+      depsEnd = Math.max(depsEnd, depEnd(d, unmet, {}));
+      if (unmet.length) unmetGates.push({ title: gateById[d].title || d, ids: unmet });
     });
     if (missing.length && strict) {
       return { error: `${t.id} is blocked by ${missing.join(' + ')} — schedule ${missing.length > 1 ? 'those' : 'that'} first.`, hint: 'Blocked' };
     }
+    if (unmetGates.length && strict) {
+      const g = unmetGates[0];
+      return { error: `${t.id} is blocked by gate ${g.title}: ${g.ids.join(' + ')} — schedule ${g.ids.length > 1 ? 'those' : 'that'} first.`, hint: 'Blocked' };
+    }
+    unmetGates.forEach(g => g.ids.forEach(id => { if (missing.indexOf(id) < 0) missing.push(id); }));
 
     const busy = Object.keys(assign).filter(k => assign[k].personId === pid)
       .map(k => {

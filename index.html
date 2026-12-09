@@ -236,13 +236,13 @@
             <div draggable="{{ n.draggable }}" onDragStart="{{ n.onDragStart }}" onDragEnd="{{ n.onDragEnd }}" onMouseEnter="{{ n.onEnter }}" onMouseLeave="{{ n.onLeave }}" onClick="{{ n.onClick }}" title="{{ n.tip }}"
               style="position:absolute;left:{{ n.x }}px;top:{{ n.y }}px;width:{{ n.w }}px;height:{{ n.h }}px;z-index:{{ n.z }};display:flex;flex-direction:column;justify-content:space-between;overflow:{{ n.overflow }};padding:{{ n.pad }};border-radius:13px;cursor:{{ n.cursor }};user-select:none;background:{{ n.bg }};border:{{ n.border }};box-shadow:{{ n.shadow }};opacity:{{ n.opacity }};transform:{{ n.transform }};transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease,transform .2s cubic-bezier(.2,.9,.3,1.4),box-shadow .2s,opacity .35s,background .3s,border-color .3s">
               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px">
-                <span style="font-family:'JetBrains Mono',monospace;font-size:{{ n.keyFont }}px;font-weight:600;letter-spacing:.02em;white-space:nowrap;color:{{ n.ink }}">{{ n.id }}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:{{ n.keyFont }}px;font-weight:600;letter-spacing:.02em;white-space:nowrap;color:{{ n.ink }}">{{ n.label }}</span>
                 <sc-if value="{{ n.showChip }}" hint-placeholder-val="{{ true }}">
                   <span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;padding:1px 5px;border-radius:5px;letter-spacing:.06em;white-space:nowrap;background:{{ n.chipBg }};color:{{ n.ink }}">{{ n.tshirt }}</span>
                 </sc-if>
               </div>
               <sc-if value="{{ n.showTitle }}" hint-placeholder-val="{{ true }}">
-                <div style="font-size:11.5px;line-height:1.22;font-weight:500;color:#3A362F;text-wrap:pretty;overflow:hidden">{{ n.title }}</div>
+                <div style="font-size:11.5px;line-height:1.22;font-weight:500;color:{{ n.titleInk }};text-wrap:pretty;overflow:hidden">{{ n.title }}</div>
               </sc-if>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
                 <sc-if value="{{ n.showSteppers }}" hint-placeholder-val="{{ false }}">
@@ -253,7 +253,7 @@
                   </span>
                 </sc-if>
                 <sc-if value="{{ n.showMeta }}" hint-placeholder-val="{{ true }}">
-                  <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;color:#8A857B">{{ n.meta }}</span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;color:{{ n.metaInk }}">{{ n.meta }}</span>
                 </sc-if>
                 <sc-if value="{{ n.owner }}" hint-placeholder-val="{{ false }}">
                   <span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:{{ n.ownerBg }};color:#fff;animation:popIn .3s ease both">{{ n.owner }}</span>
@@ -264,6 +264,9 @@
 
           <sc-if value="{{ showSplitTicket }}" hint-placeholder-val="{{ false }}">
             <span onClick="{{ onSplitTicket }}" style="position:absolute;left:{{ splitLeft }}px;top:{{ splitTop }}px;transform:translate(-50%,-100%);z-index:4;padding:2px 7px;border-radius:5px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#514C43;cursor:pointer;white-space:nowrap">Split</span>
+          </sc-if>
+          <sc-if value="{{ showGateBtn }}" hint-placeholder-val="{{ false }}">
+            <span onClick="{{ onMakeGate }}" style="position:absolute;left:{{ gateLeft }}px;top:{{ splitTop }}px;transform:translate(-50%,-100%);z-index:4;padding:2px 7px;border-radius:5px;border:1px solid #2A2721;background:#2A2721;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#FBFAF8;cursor:pointer;white-space:nowrap">Gate</span>
           </sc-if>
 
         </div>
@@ -281,7 +284,7 @@
     <!-- GANTT -->
     <sc-if value="{{ showGantt }}" hint-placeholder-val="{{ true }}">
     <section style="flex:1 1 auto;display:flex;flex-direction:column;min-height:0;min-width:0;background:#FFFFFF;overflow:auto">
-     <div style="min-width:{{ ganttMinW }}px;display:flex;flex-direction:column">
+     <div style="position:relative;min-width:{{ ganttMinW }}px;display:flex;flex-direction:column">
       <div style="position:sticky;top:0;z-index:3;flex:0 0 auto;display:flex;align-items:stretch;border-bottom:1px solid #EBE7DF;background:#FFFFFF">
         <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;position:sticky;left:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px 11px 18px;font-size:12px;font-weight:600;border-right:1px solid #F2EEE7;background:#FFFFFF">
           <span>Team</span>
@@ -395,6 +398,12 @@
           <div style="flex:1 1 auto"></div>
         </div>
       </div>
+      <sc-for list="{{ gateMarks }}" as="m" hint-placeholder-count="0">
+        <div title="{{ m.tip }}" style="position:absolute;top:0;bottom:0;left:calc(232px + (100% - 232px) * {{ m.frac }});width:0;border-left:2px dashed #2A2721;z-index:5;pointer-events:none">
+          <span style="position:absolute;top:20px;left:0;width:11px;height:11px;margin-left:-6px;background:#2A2721;transform:rotate(45deg)"></span>
+          <span style="position:absolute;top:46px;right:10px;padding:2px 6px;border-radius:5px;background:#2A2721;color:#FBFAF8;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;white-space:nowrap">{{ m.title }}</span>
+        </div>
+      </sc-for>
      </div>
     </section>
     </sc-if>
@@ -500,7 +509,7 @@ class Component extends DCLogic {
     { id: 'CHK-101', epic: 'CHK', title: 'Design token audit', pts: 1, deps: [] },
     { id: 'CHK-102', epic: 'CHK', title: 'Cart summary component', pts: 3, deps: ['CHK-101'], roles: ['frontend'] },
     { id: 'CHK-103', epic: 'CHK', title: 'Address form + validation', pts: 5, deps: ['CHK-101'], roles: ['frontend'] },
-    { id: 'CHK-104', epic: 'CHK', title: 'Payment step UI', pts: 5, deps: ['CHK-102', 'PAY-201'], roles: ['frontend'] },
+    { id: 'CHK-104', epic: 'CHK', title: 'Payment step UI', pts: 5, deps: ['G1'], roles: ['frontend'] },
     { id: 'CHK-105', epic: 'CHK', title: 'Review & place order', pts: 3, deps: ['CHK-103', 'CHK-104'], roles: ['frontend'] },
     { id: 'CHK-106', epic: 'CHK', title: 'Responsive pass', pts: 2, deps: ['CHK-105'], roles: ['frontend'] },
     { id: 'PAY-201', epic: 'PAY', title: 'Tokenization contract', pts: 2, deps: [], roles: ['backend'] },
@@ -515,6 +524,10 @@ class Component extends DCLogic {
     { id: 'ORD-304', epic: 'ORD', title: 'Order status webhook', pts: 3, deps: ['ORD-301', 'PAY-206'], roles: ['backend'] },
     { id: 'ORD-305', epic: 'ORD', title: 'Post-purchase upsell', pts: 2, deps: ['CHK-105'], features: ['upsell'], roles: ['frontend'] },
     { id: 'ORD-306', epic: 'ORD', title: 'E2E happy-path suite', pts: 8, deps: ['CHK-106', 'ORD-304'], roles: ['qa'] }
+  ];
+
+  GATES = [
+    { id: 'G1', title: 'Checkout ready', deps: ['CHK-102', 'PAY-201'] }
   ];
 
   AVATARS = ['oklch(0.62 0.13 255)', 'oklch(0.62 0.13 155)', 'oklch(0.62 0.13 65)', 'oklch(0.62 0.13 320)', 'oklch(0.62 0.13 200)', 'oklch(0.62 0.13 20)'];
@@ -579,6 +592,11 @@ class Component extends DCLogic {
           roles: Array.isArray(t.roles) ? t.roles : []
         }));
       }
+      this.GATES = Array.isArray(d.gates) ? d.gates.filter(g => g && g.id).map(g => ({
+        id: g.id,
+        title: g.title || g.id,
+        deps: Array.isArray(g.deps) ? g.deps.slice() : []
+      })) : [];
       got.push('tickets.json');
     }
     if (tm.status === 'fulfilled' && tm.value) {
@@ -674,7 +692,8 @@ class Component extends DCLogic {
     const featureFlags = (data.featureFlags && typeof data.featureFlags === 'object' && !Array.isArray(data.featureFlags))
       ? Object.assign({}, data.featureFlags)
       : {};
-    const visible = FeatureFlags.projectTickets(this.TICKETS, featureFlags);
+    const visible = FeatureFlags.projectTickets(this.TICKETS, featureFlags, this.GATES);
+    const planGates = FeatureFlags.projectGates(this.GATES, this.TICKETS, featureFlags);
     Object.keys(assign).forEach(id => {
       if (!visible.find(t => t.id === id)) delete assign[id];
     });
@@ -687,7 +706,8 @@ class Component extends DCLogic {
         strict: this.strict(),
         dates: this.dateIsos(multiSprint ? SprintHorizon.MAX_SPRINTS : 1),
         taskBufferDays: (this.state.scheduleOpts && this.state.scheduleOpts.taskBufferDays) || 0,
-        epicTaxDays: (this.state.scheduleOpts && this.state.scheduleOpts.epicTaxDays) || 0
+        epicTaxDays: (this.state.scheduleOpts && this.state.scheduleOpts.epicTaxDays) || 0,
+        gates: planGates
       })
     );
     if (!multiSprint) packed = SprintHorizon.stripLaterSprints(packed, this.sprintDays());
@@ -859,7 +879,23 @@ class Component extends DCLogic {
   };
 
   visibleTickets() {
-    return FeatureFlags.projectTickets(this.TICKETS, this.state.featureFlags || {});
+    return FeatureFlags.projectTickets(this.TICKETS, this.state.featureFlags || {}, this.GATES);
+  }
+
+  visibleGates(flags, gates, tickets) {
+    return FeatureFlags.projectGates(
+      gates || this.GATES,
+      tickets || this.TICKETS,
+      flags || this.state.featureFlags || {}
+    );
+  }
+
+  cloneGates(gates) {
+    return (gates || []).map(g => ({ id: g.id, title: g.title, deps: (g.deps || []).slice() }));
+  }
+
+  gateRecord(id) {
+    return (this.GATES || []).find(g => g.id === id) || null;
   }
 
   sourceTicket(id) { return this.TICKETS.find(t => t.id === id); }
@@ -919,8 +955,8 @@ class Component extends DCLogic {
     this.setState({ toast: null });
   };
 
-  warnIfCycles(tickets) {
-    const cycles = GraphEdit.findCycles(tickets || this.TICKETS);
+  warnIfCycles(tickets, gates) {
+    const cycles = GraphEdit.findCycles(tickets || this.TICKETS, gates || this.GATES);
     if (!cycles.length) return false;
     this.say('warn', GraphEdit.formatCycles(cycles), { sticky: true });
     return true;
@@ -936,12 +972,14 @@ class Component extends DCLogic {
         taskBufferDays: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0,
         epicTaxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0
       },
-      tickets: GraphEdit.cloneTickets(this.TICKETS)
+      tickets: GraphEdit.cloneTickets(this.TICKETS),
+      gates: this.cloneGates(this.GATES)
     };
   }
 
   boardFromSnap(snap) {
     if (snap.tickets) this.TICKETS = GraphEdit.cloneTickets(snap.tickets);
+    if (snap.gates) this.GATES = this.cloneGates(snap.gates);
     this.nextPid = this.maxNextPid(snap.people);
     return {
       people: snap.people,
@@ -960,8 +998,10 @@ class Component extends DCLogic {
       const snap = this.snapBoard(s);
       const patch = fn(s) || {};
       if (patch.tickets) this.TICKETS = patch.tickets;
+      if (patch.gates) this.GATES = this.cloneGates(patch.gates);
       const rest = Object.assign({}, patch);
       delete rest.tickets;
+      delete rest.gates;
       return Object.assign({ past: [...s.past, snap].slice(-80), future: [] }, rest);
     });
   }
@@ -981,7 +1021,7 @@ class Component extends DCLogic {
         pendingParent: this.keptSelection(s.pendingParent, prev.tickets)
       });
     });
-    if (!this.warnIfCycles(prev.tickets)) this.say('info', 'Undone');
+    if (!this.warnIfCycles(prev.tickets, prev.gates)) this.say('info', 'Undone');
   };
 
   redo = () => {
@@ -995,7 +1035,7 @@ class Component extends DCLogic {
         pendingParent: this.keptSelection(s.pendingParent, nxt.tickets)
       });
     });
-    if (!this.warnIfCycles(nxt.tickets)) this.say('info', 'Redone');
+    if (!this.warnIfCycles(nxt.tickets, nxt.gates)) this.say('info', 'Redone');
   };
 
   toggleGraphFullscreen = () => {
@@ -1189,7 +1229,7 @@ class Component extends DCLogic {
     return sum;
   }
 
-  planWithTickets(tickets, t, pid, assign, people, schedule) {
+  planWithTickets(tickets, t, pid, assign, people, schedule, gates) {
     const sch = schedule || this.state.scheduleOpts || {};
     return SprintHorizon.planAssignment(t, pid, assign, people, tickets, {
       sprintDays: this.sprintDays(),
@@ -1198,20 +1238,24 @@ class Component extends DCLogic {
       strict: this.strict(),
       dates: this.dateIsos(),
       taskBufferDays: sch.taskBufferDays || 0,
-      epicTaxDays: sch.epicTaxDays || 0
+      epicTaxDays: sch.epicTaxDays || 0,
+      gates: gates || this.visibleGates()
     });
   }
 
   applyGraphEdit(nextTickets, addedDep, okMsg, extra) {
     const s = this.state;
     const seed = extra && extra.assign ? extra.assign : s.assign;
-    const visible = FeatureFlags.projectTickets(nextTickets, s.featureFlags || {});
+    const srcGates = extra && extra.gates ? extra.gates : this.GATES;
+    const flags = s.featureFlags || {};
+    const visible = FeatureFlags.projectTickets(nextTickets, flags, srcGates);
+    const vGates = FeatureFlags.projectGates(srcGates, nextTickets, flags);
     const { assign, returned } = GraphEdit.refreshAssign(
       seed, s.people, visible,
-      (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p),
+      (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p, null, vGates),
       addedDep || null
     );
-    const patch = { tickets: nextTickets, assign };
+    const patch = { tickets: nextTickets, gates: srcGates, assign };
     if (extra && Object.prototype.hasOwnProperty.call(extra, 'pendingParent')) {
       patch.pendingParent = extra.pendingParent;
     }
@@ -1240,11 +1284,27 @@ class Component extends DCLogic {
     });
   }
 
+  makeGate() {
+    const id = this.state.pendingParent;
+    const src = this.sourceTicket(id);
+    if (!src || !(src.deps || []).length) return;
+    const title = window.prompt('Gate title', 'Gate');
+    if (title == null) return;
+    const name = title.trim();
+    if (!name) { this.say('error', 'A gate needs a title'); return; }
+    const r = GraphEdit.createGate(this.TICKETS, this.GATES, id, name);
+    if (r.error === 'cycle') { this.say('error', 'Would cycle'); return; }
+    if (r.error) { this.say('error', r.error); return; }
+    this.applyGraphEdit(r.tickets, null, `${name} replaces ${id}'s dependencies`, { gates: r.gates, pendingParent: null });
+  }
+
   onGraphTicketClick(id) {
     const pending = this.state.pendingParent;
+    const pendingIsGate = !!(pending && this.gateRecord(pending));
+    const targetIsGate = !!this.gateRecord(id);
     if (!pending) {
       this.setState({ pendingParent: id });
-      this.say('info', `${id} selected · click a child`);
+      this.say('info', targetIsGate ? `${id} selected · click a ticket that needs it` : `${id} selected · click a child`);
       return;
     }
     if (pending === id) {
@@ -1252,12 +1312,19 @@ class Component extends DCLogic {
       this.say('info', 'Selection cleared');
       return;
     }
-    const { tickets: next, error } = GraphEdit.addDep(this.TICKETS, pending, id);
+    if (pendingIsGate && targetIsGate) {
+      this.say('info', 'Select a ticket that needs this gate');
+      return;
+    }
+    const parentId = targetIsGate ? id : (pendingIsGate ? pending : pending);
+    const childId = targetIsGate ? pending : id;
+    if (targetIsGate && pendingIsGate) return;
+    const { tickets: next, error } = GraphEdit.addDep(this.TICKETS, parentId, childId, this.GATES);
     if (error === 'self') { this.say('error', 'Cannot depend on itself'); return; }
     if (error === 'cycle') { this.say('error', `Would cycle: ${pending} → … → ${id}`); return; }
     if (error === 'duplicate') { this.say('info', 'Already depends'); return; }
     this.setState({ pendingParent: null });
-    this.applyGraphEdit(next, { parentId: pending, childId: id }, `${id} now needs ${pending}`);
+    this.applyGraphEdit(next, { parentId: parentId, childId: childId }, `${childId} now needs ${parentId}`);
   }
 
   stepEstimate(id, dir) {
@@ -1272,6 +1339,18 @@ class Component extends DCLogic {
   onEdgeClick(parentId, childId, e) {
     if (e) { e.stopPropagation(); e.preventDefault(); }
     if (!this.state.graphEdit) return;
+    const gate = this.gateRecord(childId);
+    if (gate) {
+      if ((gate.deps || []).indexOf(parentId) < 0) {
+        this.say('info', 'Bridged dependency — re-enable features to edit');
+        return;
+      }
+      const gates = this.cloneGates(this.GATES).map(g => g.id === childId
+        ? Object.assign({}, g, { deps: g.deps.filter(d => d !== parentId) })
+        : g);
+      this.applyGraphEdit(this.TICKETS, null, `${childId} no longer needs ${parentId}`, { gates });
+      return;
+    }
     const src = this.sourceTicket(childId);
     if (!src || (src.deps || []).indexOf(parentId) < 0) {
       this.say('info', 'Bridged dependency — re-enable features to edit');
@@ -1283,7 +1362,7 @@ class Component extends DCLogic {
 
   downloadTickets = () => {
     const all = this.TICKETS;
-    const out = GraphEdit.exportTickets(this.SPRINT, this.SIZES, this.EPICS, all);
+    const out = GraphEdit.exportTickets(this.SPRINT, this.SIZES, this.EPICS, all, this.GATES);
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1359,7 +1438,8 @@ class Component extends DCLogic {
   setFeatureFlag = (name, on) => {
     this.commit(s => {
       const featureFlags = Object.assign({}, s.featureFlags, { [name]: !!on });
-      const visible = FeatureFlags.projectTickets(this.TICKETS, featureFlags);
+      const visible = FeatureFlags.projectTickets(this.TICKETS, featureFlags, this.GATES);
+      const vGates = this.visibleGates(featureFlags);
       const keep = {};
       visible.forEach(t => { keep[t.id] = true; });
       const assign = {};
@@ -1368,7 +1448,7 @@ class Component extends DCLogic {
       });
       const packed = UnassignRecalc.repackAssign(
         assign, s.people, visible,
-        (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p)
+        (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p, null, vGates)
       );
       return { featureFlags, assign: packed };
     });
@@ -1421,7 +1501,7 @@ class Component extends DCLogic {
   removePerson(pid) {
     this.commit(s => {
       const people = s.people.filter(p => p.id !== pid);
-      const tickets = FeatureFlags.projectTickets(this.TICKETS, s.featureFlags || {});
+      const tickets = FeatureFlags.projectTickets(this.TICKETS, s.featureFlags || {}, this.GATES);
       const roots = Object.keys(s.assign).filter(k => s.assign[k].personId === pid);
       const remove = new Set();
       roots.forEach(id => {
@@ -1444,9 +1524,66 @@ class Component extends DCLogic {
     return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
   }
 
+  layoutGates(rects, tickets, gates, gapY, maxBottom) {
+    const gateH = 40;
+    const ticketOf = (id) => tickets.find(t => t.id === id);
+    const depsOf = (id) => {
+      const t = ticketOf(id);
+      if (t) return t.deps || [];
+      const g = (gates || []).find(x => x.id === id);
+      return (g && g.deps) || [];
+    };
+    (gates || []).forEach(g => {
+      const members = (g.deps || []).map(id => rects[id]).filter(Boolean);
+      if (!members.length) return;
+      const x = Math.min.apply(null, members.map(r => r.x));
+      const right = Math.max.apply(null, members.map(r => r.x + r.w));
+      let y = Math.max.apply(null, members.map(r => r.y + r.h)) + gapY;
+      Object.keys(rects).forEach(id => {
+        const r = rects[id];
+        if (!r || !r.gate) return;
+        if (r.x < right && r.x + r.w > x && r.y + r.h + gapY > y) y = r.y + r.h + gapY;
+      });
+      const w = Math.max(160, right - x);
+      rects[g.id] = { x, y, w, h: gateH, hue: 40, gate: true };
+      const floor = y + gateH + gapY;
+      Object.keys(rects).forEach(id => {
+        if (id === g.id) return;
+        const r = rects[id];
+        if (!r || r.gate) return;
+        if ((g.deps || []).indexOf(id) >= 0) return;
+        if (r.y < floor && r.y + r.h > y && r.x < x + w && r.x + r.w > x) r.y = floor;
+      });
+      maxBottom = Math.max(maxBottom, floor);
+    });
+    const ids = tickets.map(t => t.id).concat((gates || []).map(g => g.id));
+    let guard = ids.length * ids.length + 1;
+    let changed = true;
+    while (changed && guard-- > 0) {
+      changed = false;
+      ids.forEach(id => {
+        const B = rects[id];
+        if (!B) return;
+        depsOf(id).forEach(p => {
+          const A = rects[p];
+          if (!A) return;
+          const minY = A.y + A.h + gapY;
+          if (B.y < minY) {
+            B.y = minY;
+            changed = true;
+            maxBottom = Math.max(maxBottom, B.y + B.h + gapY);
+          }
+        });
+      });
+    }
+    return maxBottom;
+  }
+
   layout() {
     const tickets = this.visibleTickets();
+    const gates = this.visibleGates();
     const ticketOf = (id) => tickets.find(t => t.id === id);
+    const gateOf = (id) => gates.find(g => g.id === id);
     const scale = this.props.nodeScale ?? 1;
     const GAP_Y = 28, GAP_X = 18, LANE_GAP = 24, PAD = 28, TOP = 56;
     const rects = {}; const columns = [];
@@ -1458,7 +1595,7 @@ class Component extends DCLogic {
     const depDepth = (id) => {
       if (depth[id] != null) return depth[id];
       if (visiting[id]) return 0;
-      const t = ticketOf(id);
+      const t = ticketOf(id) || gateOf(id);
       if (!t) { depth[id] = 0; return 0; }
       visiting[id] = true;
       const parents = t.deps || [];
@@ -1467,18 +1604,21 @@ class Component extends DCLogic {
       return depth[id];
     };
     tickets.forEach(t => depDepth(t.id));
+    gates.forEach(g => depDepth(g.id));
     // Enforce invariant across the whole graph (handles cycles / odd edges)
     {
-      let guard = tickets.length * tickets.length + 1;
+      const ranked = tickets.map(t => ({ id: t.id, deps: t.deps || [] }))
+        .concat(gates.map(g => ({ id: g.id, deps: g.deps || [] })));
+      let guard = ranked.length * ranked.length + 1;
       let changed = true;
       while (changed && guard-- > 0) {
         changed = false;
-        tickets.forEach(t => {
-          (t.deps || []).forEach(p => {
+        ranked.forEach(node => {
+          node.deps.forEach(p => {
             if (depth[p] == null) return;
             const need = depth[p] + 1;
-            if ((depth[t.id] || 0) < need) {
-              depth[t.id] = need;
+            if ((depth[node.id] || 0) < need) {
+              depth[node.id] = need;
               changed = true;
             }
           });
@@ -1506,7 +1646,7 @@ class Component extends DCLogic {
     }
 
     const epicCols = (typeof GraphEpicOrder !== 'undefined' && GraphEpicOrder.orderEpicColumns)
-      ? GraphEpicOrder.orderEpicColumns(this.EPICS, tickets)
+      ? GraphEpicOrder.orderEpicColumns(this.EPICS, tickets, gates)
       : this.EPICS;
     epicCols.forEach((ep) => {
       const list = tickets
@@ -1633,6 +1773,7 @@ class Component extends DCLogic {
       }
     }
 
+    maxBottom = this.layoutGates(rects, tickets, gates, GAP_Y, maxBottom);
     return { rects, columns, graphW: x, graphH: maxBottom + 10 };
   }
 
@@ -1662,14 +1803,39 @@ class Component extends DCLogic {
 
     // violations recomputed live
     const planDates = this.dateIsos();
+    const gates = this.visibleGates();
+    const gateById = {};
+    gates.forEach(g => { gateById[g.id] = g; });
+    const depFinish = (id, seen) => {
+      const g = gateById[id];
+      if (!g) {
+        const a = s.assign[id];
+        if (!a) return null;
+        return this.assignEnd(a, s.people, planDates);
+      }
+      if (seen[id]) return null;
+      seen[id] = true;
+      let end = 0;
+      const deps = g.deps || [];
+      for (let i = 0; i < deps.length; i++) {
+        const e = depFinish(deps[i], seen);
+        if (e == null) return null;
+        if (e > end) end = e;
+      }
+      return end;
+    };
+    const depMet = (id, seen) => {
+      if (gateById[id]) return depFinish(id, seen || {}) != null;
+      return !!s.assign[id];
+    };
     const violation = {};
     Object.keys(s.assign).forEach(id => {
       const a = s.assign[id];
       const t = ticketOf(id);
       if (!t) return;
       const bad = (t.deps || []).filter(d => {
-        const da = s.assign[d];
-        return !da || this.assignEnd(da, s.people, planDates) > a.start + 1e-9;
+        const end = depFinish(d, {});
+        return end == null || end > a.start + 1e-9;
       });
       if (bad.length) violation[id] = `Overlaps or precedes ${bad.join(', ')}`;
     });
@@ -1678,7 +1844,7 @@ class Component extends DCLogic {
       const r = rects[t.id];
       if (!r) return null;
       const a = s.assign[t.id];
-      const ready = !a && t.deps.every(d => s.assign[d]);
+      const ready = !a && (t.deps || []).every(d => depMet(d));
       const sz = this.SIZES[t.pts] || { t: '?', d: t.pts };
       const person = a ? s.people.find(p => p.id === a.personId) : null;
       const hoverT = hover ? ticketOf(hover) : null;
@@ -1689,7 +1855,7 @@ class Component extends DCLogic {
       const atMax = keys.length && +t.pts === keys[keys.length - 1];
       const editing = !!s.graphEdit;
       return {
-        id: t.id, title: t.title, tshirt: sz.t,
+        id: t.id, label: t.id, title: t.title, titleInk: '#3A362F', metaInk: '#8A857B', tshirt: sz.t,
         meta: r.w >= 70 ? `${t.pts} pt${t.pts > 1 ? 's' : ''} · ${sz.d}d` : `${t.pts}p`,
         ptsLabel: `${t.pts} pts`,
         pad: r.w >= 70 ? '9px 10px' : '6px 7px',
@@ -1747,13 +1913,62 @@ class Component extends DCLogic {
       };
     }).filter(Boolean);
 
+    gates.forEach(g => {
+      const r = rects[g.id];
+      if (!r) return;
+      const n = (g.deps || []).length;
+      const pending = s.graphEdit && s.pendingParent === g.id;
+      nodes.push({
+        id: g.id, label: g.title, title: '', titleInk: '#FBFAF8', metaInk: '#C8C1B4',
+        gate: true,
+        meta: n + (n === 1 ? ' ticket' : ' tickets'),
+        ptsLabel: '',
+        pad: '8px 12px',
+        x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h),
+        z: pending ? 3 : 2,
+        overflow: 'hidden',
+        showTitle: false,
+        showChip: false,
+        showSteppers: false,
+        showMeta: true,
+        keyFont: 12,
+        draggable: false,
+        cursor: s.graphEdit ? 'pointer' : 'default',
+        tip: g.title + ' · ' + (g.deps || []).join(', '),
+        bg: '#2A2721',
+        border: pending ? '2px solid #FBFAF8' : '1px solid #2A2721',
+        shadow: '0 8px 18px rgba(40,34,22,.16)',
+        opacity: 1,
+        transform: 'none',
+        ink: '#FBFAF8',
+        chipBg: 'transparent',
+        owner: null,
+        ownerBg: '',
+        stepDownColor: '#BDB6A9',
+        stepUpColor: '#BDB6A9',
+        stepDownCursor: 'default',
+        stepUpCursor: 'default',
+        onDragStart: (e) => { if (e) e.preventDefault(); },
+        onDragEnd: () => {},
+        onEnter: () => this.setState({ hover: g.id }),
+        onLeave: () => this.setState(st => (st.hover === g.id ? { hover: null } : null)),
+        onClick: (e) => {
+          if (e) e.stopPropagation();
+          if (s.graphEdit) this.onGraphTicketClick(g.id);
+        },
+        onStepDown: () => {},
+        onStepUp: () => {}
+      });
+    });
+
     const selected = s.graphEdit && s.pendingParent
       ? nodes.find(n => n.id === s.pendingParent)
       : null;
+    const selectedTicket = selected && !selected.gate ? selected : null;
 
     const edges = [];
-    tickets.forEach(t => t.deps.forEach(d => {
-      const A = rects[d], B = rects[t.id];
+    const linkEdge = (childId, d) => {
+      const A = rects[d], B = rects[childId];
       if (!A || !B) return;
       const acx = A.x + A.w / 2, acy = A.y + A.h / 2, bcx = B.x + B.w / 2, bcy = B.y + B.h / 2;
       const dx = bcx - acx, dy = bcy - acy;
@@ -1771,19 +1986,21 @@ class Component extends DCLogic {
         const hy = Math.min(46, Math.abs(tt.y - f.y) * 0.45);
         c1 = { x: f.x, y: f.y + dir * hy }; c2 = { x: tt.x, y: tt.y - dir * hy };
       }
-      const lit = hover === t.id || hover === d;
-      const parentId = d, childId = t.id;
+      const lit = hover === childId || hover === d;
+      const parentId = d;
       edges.push({
         d: `M${f.x.toFixed(1)},${f.y.toFixed(1)} C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${tt.x.toFixed(1)},${tt.y.toFixed(1)}`,
         arrow: GraphEdgeArrow.arrowHeadOnCubic(f, c1, c2, tt, lit ? 16 : 13).points,
         stroke: lit ? `oklch(0.58 0.12 ${B.hue})` : '#DED8CC',
         sw: lit ? 2 : 1.3,
-        dash: s.assign[d] ? '5 6' : '0',
+        dash: depMet(d) ? '5 6' : '0',
         hitEvents: s.graphEdit ? 'stroke' : 'none',
         cursor: s.graphEdit ? 'pointer' : 'default',
         onClick: (e) => this.onEdgeClick(parentId, childId, e)
       });
-    }));
+    };
+    tickets.forEach(t => (t.deps || []).forEach(d => linkEdge(t.id, d)));
+    gates.forEach(g => (g.deps || []).forEach(d => linkEdge(g.id, d)));
 
     const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1791,6 +2008,15 @@ class Component extends DCLogic {
       ? SprintHorizon.visibleSprintCount(s.assign, sprint, SprintHorizon.MAX_SPRINTS)
       : 1;
     const totalDays = sprint * nVisible;
+    const gateMarks = gates.map(g => {
+      const end = depFinish(g.id, {});
+      if (end == null || !(totalDays > 0)) return null;
+      return {
+        title: g.title,
+        frac: (end / totalDays).toFixed(4),
+        tip: `${g.title} opens after its tickets finish`
+      };
+    }).filter(Boolean);
     const dayPx = s.ganttDayPx || 58;
     const dates = this.sprintDates(totalDays);
     const days = dates.map((d, i) => ({
@@ -2030,12 +2256,19 @@ class Component extends DCLogic {
       onCreateTitle: this.onCreateTitle,
       onCreatePts: this.onCreatePts,
       onGraphBgClick: this.onGraphBgClick,
-      showSplitTicket: !!selected,
-      splitLeft: selected ? selected.x + selected.w / 2 : 0,
-      splitTop: selected ? selected.y - 4 : 0,
+      gateMarks,
+      showSplitTicket: !!selectedTicket,
+      showGateBtn: !!(selectedTicket && ((this.sourceTicket(selectedTicket.id) || {}).deps || []).length),
+      splitLeft: selectedTicket ? selectedTicket.x + selectedTicket.w / 2 - 28 : 0,
+      gateLeft: selectedTicket ? selectedTicket.x + selectedTicket.w / 2 + 28 : 0,
+      splitTop: selectedTicket ? selectedTicket.y - 4 : 0,
       onSplitTicket: (e) => {
         if (e) { e.stopPropagation(); e.preventDefault(); }
         this.splitSelected();
+      },
+      onMakeGate: (e) => {
+        if (e) { e.stopPropagation(); e.preventDefault(); }
+        this.makeGate();
       },
       editTitle: s.graphEdit ? 'Exit edit mode' : 'Edit estimates and dependencies',
       editBorder: s.graphEdit ? '#2A2721' : '#E4DFD5',

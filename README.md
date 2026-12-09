@@ -4,7 +4,7 @@ Most sprint planning tools miss the link between dependencies and capacity — t
 
 Local sprint planner: drag tickets from a dependency graph onto teammates and watch capacity fill on a Gantt board.
 
-![ganttor: dependency graph and team Gantt schedule](assets/demo.png)
+![ganttor: Checkout ready gate on the dependency graph, and the same gate as a line on the Gantt](assets/demo.png)
 
 ## See it
 
@@ -35,7 +35,8 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 - **Block day ranges** — optional per-person calendar `blocks` in `team.json`; gray on the Gantt, work can straddle (like weekends), effective capacity shrinks for those days  
 - **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected); keeps teammates on one epic unless switching finishes at least `gain` days earlier  
 - **Task buffer and switch tax.** Header day counts, both default 0. Buffer adds that many days after the estimate on every ticket. Switch tax adds that many days before the estimate when the previous ticket on that person is another epic. Neither counts as story points. Header edits last for the session. `sprint.schedule` in `tickets.json` stores the pair.
-- **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Save tickets**  
+- **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **Gate** (bubble on a selected ticket that already has deps) folds those deps into one gate, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Save tickets**
+- **Gate** — a named finish with no story points. The graph draws one bar under the tickets it waits on; the Gantt draws one dashed line on the day the last of them finishes, across every row. A ticket that depends on the gate cannot start earlier. The sample backlog has **Checkout ready**: CHK-104 waits on that gate instead of listing CHK-102 and PAY-201 itself.  
 
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`
@@ -62,7 +63,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 
 | File | Role |
 |------|------|
-| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan.switchGainDays`, optional `sprint.schedule.taskBufferDays` and `sprint.schedule.epicTaxDays`), epics, sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `features`, optional `roles`) |
+| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan.switchGainDays`, optional `sprint.schedule.taskBufferDays` and `sprint.schedule.epicTaxDays`), epics, sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `features`, optional `roles`), optional `gates` (`id`, `title`, `deps`) |
 | `data/team.json` | Role catalog (`roles` ids) + people (`id`, `name`, `roles`, `capacity`, optional `blocks: [{ start, end }]` ISO dates) |
 | `sprint-plan.json` | Optional saved schedule (`gantt`, `capacityPlan`, totals, optional `featureFlags`) |
 
@@ -77,7 +78,7 @@ Reload reads from disk. **Save tickets** / **Save plan** trigger browser downloa
 - The plan stores **who/when** (and `featureFlags`), not the backlog. `tickets.json` stays source of truth for titles, pts, deps, `features`, and `roles`.  
 - On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored).  
 - Rows that don’t match a ticket or person are skipped; assignments are **repacked** so capacity and deps stay consistent.  
-- **Save tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off. Plan totals still omit hidden tickets and use bridged deps.  
+- **Save tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off, plus `gates` when the backlog has any. Plan totals still omit hidden tickets and use bridged deps.  
 - Auto-plan gain comes from `sprint.autoPlan.switchGainDays` in `tickets.json` (default `2`). Header edits apply for the session only and are not saved to `sprint-plan.json`; Save tickets keeps the JSON `sprint.autoPlan`.
 - Task buffer and switch tax come from `sprint.schedule` in `tickets.json` (`taskBufferDays`, `epicTaxDays`, each default `0`). Header edits apply for the session only and are not written back onto the loaded sprint. Save tickets keeps the JSON `sprint.schedule`. Changing either day count repacks the board. A ticket that no longer fits leaves the board.
 - Put a downloaded `sprint-plan.json` next to the HTML to auto-load on startup, or use **Load plan**.

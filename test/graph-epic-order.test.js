@@ -54,8 +54,8 @@ function idsOf(epics, tickets) {
 // Equal span: parent epic must still move left of its child (shipped CHK←PAY case)
 {
   const epics = ['CHK', 'PAY', 'ORD'].map(id => ({ id }));
-  const tickets = require('../data/tickets.json').tickets;
-  const ids = idsOf(epics, tickets);
+  const data = require('../data/tickets.json');
+  const ids = orderEpicColumns(epics, data.tickets, data.gates).map(e => e.id);
   assert.ok(ids.indexOf('PAY') < ids.indexOf('CHK'), 'PAY (parent of CHK-104) left of CHK, got ' + ids.join(','));
 }
 

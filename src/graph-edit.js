@@ -164,10 +164,11 @@
     return { tickets: next, error: undefined, firstId: firstId, secondId: secondId };
   }
 
-  function wouldCycle(tickets, parentId, childId) {
+  function wouldCycle(tickets, parentId, childId, gates) {
     if (parentId === childId) return true;
     const byId = {};
     (tickets || []).forEach(t => { byId[t.id] = t; });
+    (gates || []).forEach(g => { byId[g.id] = g; });
     const seen = {};
     const stack = [parentId];
     while (stack.length) {
@@ -212,10 +213,11 @@
   }
 
   /** Directed simple cycles following deps (ticket → prerequisite). */
-  function findCycles(tickets) {
+  function findCycles(tickets, gates) {
+    const nodes = (tickets || []).concat(gates || []);
     const byId = {};
-    (tickets || []).forEach(t => { byId[t.id] = t; });
-    const ids = (tickets || []).map(t => t.id).filter(id => byId[id]);
+    nodes.forEach(t => { byId[t.id] = t; });
+    const ids = nodes.map(t => t.id).filter(id => byId[id]);
     const index = {};
     ids.forEach((id, i) => { index[id] = i; });
     const cycles = [];
@@ -259,15 +261,35 @@
     return cycles.map(c => 'Cycle: ' + c.join(' → ')).join(' · ');
   }
 
-  function addDep(tickets, parentId, childId) {
+  function addDep(tickets, parentId, childId, gates) {
     const copy = cloneTickets(tickets);
     if (parentId === childId) return { tickets: copy, error: 'self' };
-    if (wouldCycle(copy, parentId, childId)) return { tickets: copy, error: 'cycle' };
+    if (wouldCycle(copy, parentId, childId, gates)) return { tickets: copy, error: 'cycle' };
     const child = copy.find(t => t.id === childId);
     if (!child) return { tickets: copy, error: 'missing' };
     if ((child.deps || []).indexOf(parentId) >= 0) return { tickets: copy, error: 'duplicate' };
     child.deps = (child.deps || []).concat([parentId]);
     return { tickets: copy, error: null };
+  }
+
+  function createGate(tickets, gates, childId, title) {
+    const list = tickets || [];
+    const gateList = gates || [];
+    const fail = (error) => ({ tickets: list, gates: gateList, gate: null, error: error });
+    const src = list.find(t => t && t.id === childId);
+    if (!src) return fail('missing');
+    if (!(src.deps || []).length) return fail('empty');
+    const used = {};
+    list.forEach(t => { used[t.id] = true; });
+    gateList.forEach(g => { used[g.id] = true; });
+    let n = 1;
+    while (used['G' + n]) n++;
+    const gate = { id: 'G' + n, title: title, deps: src.deps.slice() };
+    const next = cloneTickets(list);
+    next.find(t => t.id === childId).deps = [gate.id];
+    const nextGates = gateList.map(g => Object.assign({}, g, { deps: (g.deps || []).slice() })).concat([gate]);
+    if (wouldCycle(next, gate.id, childId, nextGates)) return fail('cycle');
+    return { tickets: next, gates: nextGates, gate: gate, error: null };
   }
 
   function removeDep(tickets, parentId, childId) {
@@ -316,14 +338,14 @@
     };
   }
 
-  function exportTickets(sprint, sizes, epics, tickets) {
+  function exportTickets(sprint, sizes, epics, tickets, gates) {
     const sizesOut = {};
     Object.keys(sizes || {}).forEach(k => { sizesOut[k] = sizeEntry(sizes[k]); });
     const sp = sprint || {};
     const sprintOut = { name: sp.name, start: sp.start, days: sp.days };
     if (sp.autoPlan) sprintOut.autoPlan = sp.autoPlan;
     if (sp.schedule) sprintOut.schedule = sp.schedule;
-    return {
+    const out = {
       sprint: sprintOut,
       sizes: sizesOut,
       epics: epics || [],
@@ -340,11 +362,15 @@
         return row;
       })
     };
+    if (gates && gates.length) {
+      out.gates = gates.map(g => ({ id: g.id, title: g.title, deps: (g.deps || []).slice() }));
+    }
+    return out;
   }
 
   const api = {
     stepPts, wouldCycle, findCycles, formatCycles, addDep, removeDep, setPts, cloneTickets, refreshAssign, exportTickets,
-    suggestTicketId, listFeatureNames, createTicket, splitTicket
+    suggestTicketId, listFeatureNames, createTicket, splitTicket, createGate
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GraphEdit = api;

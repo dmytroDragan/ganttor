@@ -50,9 +50,28 @@
    * @param {{id:string, epic:string, deps?:string[]}[]} tickets
    * @returns {{id:string}[]}
    */
-  function orderEpicColumns(epics, tickets) {
+  function expandGateDeps(tickets, gates) {
+    const byId = {};
+    (gates || []).forEach(g => { if (g && g.id) byId[g.id] = g.deps || []; });
+    if (!Object.keys(byId).length) return tickets || [];
+    return (tickets || []).map(t => {
+      const deps = [];
+      const seen = {};
+      const walk = (id) => {
+        if (!id || seen[id]) return;
+        seen[id] = true;
+        const more = byId[id];
+        if (more) more.forEach(walk);
+        else deps.push(id);
+      };
+      (t.deps || []).forEach(walk);
+      return Object.assign({}, t, { deps: deps });
+    });
+  }
+
+  function orderEpicColumns(epics, tickets, gates) {
     if (!epics || epics.length < 2) return (epics || []).slice();
-    const { parents, edges } = crossEpicGraph(epics, tickets || []);
+    const { parents, edges } = crossEpicGraph(epics, expandGateDeps(tickets, gates));
     if (!edges.length) return epics.slice();
 
     const order = epics.map(e => e.id);
