@@ -169,4 +169,11 @@ const gates = [{ id: 'G1', title: 'Beta', deps: ['A', 'B'] }];
   console.log(`perf: trunk median ${trunk}ns, gate median ${gate}ns`);
 }
 
+{
+  assert.deepStrictEqual(H.sameEndStack([]), []);
+  assert.deepStrictEqual(H.sameEndStack([5, 3, 7]), [0, 0, 0], 'distinct finishes do not stack');
+  assert.deepStrictEqual(H.sameEndStack([5, 3, 5, 5, 3]), [0, 0, 1, 2, 1], 'same-day gates stack in order');
+  assert.deepStrictEqual(H.sameEndStack([2, 2.00001]), [0, 1], 'float noise counts as the same day');
+}
+
 console.log('gates tests ok');

@@ -295,7 +295,12 @@
             </span>
           </sc-if>
         </div>
-        <div style="flex:1 1 auto;display:flex;flex-direction:column;min-width:0">
+        <div style="position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-width:0">
+          <sc-for list="{{ gateMarks }}" as="m" hint-placeholder-count="0">
+            <div title="{{ m.tip }}" style="position:absolute;top:0;bottom:0;left:calc(100% * {{ m.frac }});width:0;border-left:2px dashed #2A2721;z-index:1;pointer-events:none">
+              <span style="position:absolute;top:20px;left:{{ m.diamondLeft }}px;width:11px;height:11px;margin-left:-6px;background:#2A2721;transform:rotate(45deg)"></span>
+            </div>
+          </sc-for>
           <sc-if value="{{ showBands }}" hint-placeholder-val="{{ false }}">
             <div style="display:flex;min-height:22px">
               <sc-for list="{{ bands }}" as="b" hint-placeholder-count="2">
@@ -314,10 +319,15 @@
         </div>
       </div>
 
-      <div style="flex:1 1 auto">
+      <div style="position:relative;flex:1 1 auto">
+        <sc-for list="{{ gateMarks }}" as="m" hint-placeholder-count="0">
+          <div title="{{ m.tip }}" style="position:absolute;top:0;bottom:0;left:calc(232px + (100% - 232px) * {{ m.frac }});width:0;border-left:2px dashed #2A2721;z-index:1;pointer-events:none">
+            <span style="position:absolute;top:{{ m.chipTop }}px;{{ m.chipSide }};padding:2px 6px;border-radius:5px;background:#2A2721;color:#FBFAF8;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;white-space:nowrap">{{ m.title }}</span>
+          </div>
+        </sc-for>
         <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
           <div style="display:flex;align-items:stretch;border-bottom:1px solid #F2EEE7;background:{{ r.rowBg }};animation:{{ r.anim }};transition:background .2s">
-            <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;overflow:hidden;position:sticky;left:0;z-index:2;display:flex;flex-direction:column;gap:7px;padding:13px 16px 13px 18px;border-right:1px solid #F2EEE7;background:{{ r.rowBg }}">
+            <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;overflow:hidden;position:sticky;left:0;z-index:2;display:flex;flex-direction:column;gap:7px;padding:13px 16px 13px 18px;border-right:1px solid #F2EEE7;box-shadow:0 1px 0 #F2EEE7;background:{{ r.rowBg }}">
               <div style="display:flex;align-items:center;gap:8px">
                 <span style="flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:600;color:#fff;background:{{ r.avatarBg }}">{{ r.initials }}</span>
                 <input value="{{ r.name }}" onChange="{{ r.onName }}" spellcheck="false" style="flex:1 1 auto;min-width:0;border:1px solid transparent;border-radius:6px;padding:3px 5px;margin-left:-5px;background:transparent;font-size:12.5px;font-weight:600;color:#1B1A17;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE" style-focus="background:#FFF;border-color:#D8D2C6">
@@ -398,12 +408,6 @@
           <div style="flex:1 1 auto"></div>
         </div>
       </div>
-      <sc-for list="{{ gateMarks }}" as="m" hint-placeholder-count="0">
-        <div title="{{ m.tip }}" style="position:absolute;top:0;bottom:0;left:calc(232px + (100% - 232px) * {{ m.frac }});width:0;border-left:2px dashed #2A2721;z-index:5;pointer-events:none">
-          <span style="position:absolute;top:20px;left:0;width:11px;height:11px;margin-left:-6px;background:#2A2721;transform:rotate(45deg)"></span>
-          <span style="position:absolute;top:46px;right:10px;padding:2px 6px;border-radius:5px;background:#2A2721;color:#FBFAF8;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;white-space:nowrap">{{ m.title }}</span>
-        </div>
-      </sc-for>
      </div>
     </section>
     </sc-if>
@@ -1967,13 +1971,44 @@ class Component extends DCLogic {
     const selectedTicket = selected && !selected.gate ? selected : null;
 
     const edges = [];
+    const centerOf = (id) => {
+      const r = rects[id];
+      return r ? r.x + r.w / 2 : null;
+    };
+    const incomingX = {};
+    const outgoingX = {};
+    gates.forEach(g => {
+      const bar = rects[g.id];
+      if (!bar) return;
+      incomingX[g.id] = GraphEdgeArrow.distributePorts(bar, g.deps || [], centerOf);
+      const kids = [];
+      tickets.forEach(t => { if ((t.deps || []).indexOf(g.id) >= 0) kids.push(t.id); });
+      gates.forEach(h => { if ((h.deps || []).indexOf(g.id) >= 0) kids.push(h.id); });
+      outgoingX[g.id] = GraphEdgeArrow.distributePorts(bar, kids, centerOf);
+    });
     const linkEdge = (childId, d) => {
       const A = rects[d], B = rects[childId];
       if (!A || !B) return;
       const acx = A.x + A.w / 2, acy = A.y + A.h / 2, bcx = B.x + B.w / 2, bcy = B.y + B.h / 2;
       const dx = bcx - acx, dy = bcy - acy;
       let f, tt, c1, c2;
-      if (Math.abs(dx) > Math.abs(dy) * 0.85) {
+      const parentGate = !!gateById[d];
+      const childGate = !!gateById[childId];
+      if (parentGate || childGate) {
+        const fx = parentGate && outgoingX[d] && outgoingX[d][childId] != null
+          ? outgoingX[d][childId]
+          : acx;
+        const tx = childGate && incomingX[childId] && incomingX[childId][d] != null
+          ? incomingX[childId][d]
+          : bcx;
+        const down = bcy >= acy;
+        f = { x: fx, y: down ? A.y + A.h : A.y };
+        tt = { x: tx, y: down ? B.y : B.y + B.h };
+        const hy = Math.min(46, Math.abs(tt.y - f.y) * 0.45);
+        const dir = down ? 1 : -1;
+        c1 = { x: f.x, y: f.y + dir * hy };
+        c2 = { x: tt.x, y: tt.y - dir * hy };
+      } else if (Math.abs(dx) > Math.abs(dy) * 0.85) {
         const dir = dx > 0 ? 1 : -1;
         f = { x: dir > 0 ? A.x + A.w : A.x, y: acy };
         tt = { x: dir > 0 ? B.x : B.x + B.w, y: bcy };
@@ -2008,15 +2043,18 @@ class Component extends DCLogic {
       ? SprintHorizon.visibleSprintCount(s.assign, sprint, SprintHorizon.MAX_SPRINTS)
       : 1;
     const totalDays = sprint * nVisible;
-    const gateMarks = gates.map(g => {
-      const end = depFinish(g.id, {});
-      if (end == null || !(totalDays > 0)) return null;
-      return {
-        title: g.title,
-        frac: (end / totalDays).toFixed(4),
-        tip: `${g.title} opens after its tickets finish`
-      };
-    }).filter(Boolean);
+    const metGates = totalDays > 0
+      ? gates.map(g => ({ g, end: depFinish(g.id, {}) })).filter(x => x.end != null)
+      : [];
+    const gateStack = SprintHorizon.sameEndStack(metGates.map(x => x.end));
+    const gateMarks = metGates.map(({ g, end }, i) => ({
+      title: g.title,
+      frac: (end / totalDays).toFixed(4),
+      chipSide: end / totalDays < 0.5 ? 'left:8px' : 'right:10px',
+      chipTop: 4 + gateStack[i] * 22,
+      diamondLeft: gateStack[i] * (end / totalDays < 0.5 ? 18 : -18),
+      tip: `${g.title} opens after its tickets finish`
+    }));
     const dayPx = s.ganttDayPx || 58;
     const dates = this.sprintDates(totalDays);
     const days = dates.map((d, i) => ({

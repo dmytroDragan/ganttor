@@ -37,7 +37,28 @@
     return arrowHead(cubicAt(p0, p1, p2, p3, 0.5), cubicAt(p0, p1, p2, p3, 0.66), size);
   }
 
-  const api = { arrowHead, arrowHeadOnCubic };
+  // Evenly spaced x positions along a gate bar, ordered by each node's center.
+  // One edge lands in the middle. Several stay inset from the end caps.
+  function distributePorts(bar, ids, centerOf) {
+    const items = [];
+    (ids || []).forEach(id => {
+      const x = centerOf(id);
+      if (x == null || !isFinite(x)) return;
+      items.push({ id, x });
+    });
+    items.sort((a, b) => a.x - b.x || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const n = items.length;
+    const pad = Math.min(36, Math.max(12, bar.w * 0.08));
+    const inner = Math.max(0, bar.w - pad * 2);
+    const out = {};
+    items.forEach((it, i) => {
+      const t = n === 1 ? 0.5 : i / (n - 1);
+      out[it.id] = bar.x + pad + inner * t;
+    });
+    return out;
+  }
+
+  const api = { arrowHead, arrowHeadOnCubic, distributePorts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GraphEdgeArrow = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

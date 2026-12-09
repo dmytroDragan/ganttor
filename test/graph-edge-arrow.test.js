@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { arrowHead, arrowHeadOnCubic } = require('../src/graph-edge-arrow.js');
+const { arrowHead, arrowHeadOnCubic, distributePorts } = require('../src/graph-edge-arrow.js');
 
 function parse(points) {
   return points.split(' ').map(p => {
@@ -94,6 +94,21 @@ function parse(points) {
   const [tip, pA, pB] = parse(arrowHeadOnCubic(f, c1, c2, tt, 13).points);
   const hy = tip.y - (pA.y + pB.y) / 2;
   assert.ok(hy > 0, 'arrow head points down on short vertical edge');
+}
+
+{
+  const bar = { x: 100, y: 40, w: 400, h: 40 };
+  const one = distributePorts(bar, ['A'], () => 10);
+  assert.strictEqual(one.A, 300, 'a single edge meets the middle of the bar');
+
+  const centers = { C: 50, A: 400, B: 200 };
+  const many = distributePorts(bar, ['C', 'A', 'B'], id => centers[id]);
+  const xs = ['C', 'B', 'A'].map(id => many[id]);
+  assert.deepStrictEqual(Object.keys(many).sort(), ['A', 'B', 'C']);
+  assert.ok(xs[0] < xs[1] && xs[1] < xs[2], 'ports follow node order left to right');
+  assert.ok(Math.abs((xs[1] - xs[0]) - (xs[2] - xs[1])) < 1e-6, 'ports are evenly spaced');
+  assert.ok(xs[0] > bar.x + 8 && xs[2] < bar.x + bar.w - 8, 'ports stay off the end caps');
+  assert.strictEqual(distributePorts(bar, ['missing'], () => null).missing, undefined);
 }
 
 console.log('graph-edge-arrow.test.js ok');

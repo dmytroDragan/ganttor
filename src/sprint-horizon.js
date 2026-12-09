@@ -36,6 +36,16 @@
     return GANTT_DAY_PX[j];
   }
 
+  /** For each end, how many earlier entries share it; same-day gate marks stack by this. */
+  function sameEndStack(ends) {
+    const seen = {};
+    return ends.map(e => {
+      const k = Number(e).toFixed(4);
+      seen[k] = (seen[k] || 0) + 1;
+      return seen[k] - 1;
+    });
+  }
+
   function stripLaterSprints(assign, sprintDays) {
     const next = {};
     Object.keys(assign || {}).forEach(k => {
@@ -286,7 +296,7 @@
 
   const api = {
     MAX_SPRINTS, GANTT_DAY_PX,
-    sprintIndex, visibleSprintCount, stepDayPx, stripLaterSprints, planAssignment,
+    sprintIndex, visibleSprintCount, stepDayPx, sameEndStack, stripLaterSprints, planAssignment,
     blockDaySet, blockedInSprint, effectiveCap, spanEnd,
     wholeDays, occupiedDays, partEnds, take
   };
