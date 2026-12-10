@@ -24,6 +24,7 @@ function plan(t, pid, assign, maxSprints) {
 
 assert.strictEqual(H.MAX_SPRINTS, 7);
 assert.deepStrictEqual(H.GANTT_DAY_PX, [28, 40, 58, 76, 96]);
+assert.deepStrictEqual(H.GRAPH_ZOOM, [0.6, 0.8, 1, 1.25, 1.6]);
 assert.strictEqual(H.sprintIndex(0, 10), 0);
 assert.strictEqual(H.sprintIndex(9.9, 10), 0);
 assert.strictEqual(H.sprintIndex(10, 10), 1);
@@ -37,6 +38,16 @@ assert.strictEqual(H.stepDayPx(58, 1), 76);
 assert.strictEqual(H.stepDayPx(58, -1), 40);
 assert.strictEqual(H.stepDayPx(28, -1), 28);
 assert.strictEqual(H.stepDayPx(96, 1), 96);
+assert.strictEqual(H.stepDayPx(999, 1), 76, 'unknown gantt width snaps to middle then steps up');
+assert.strictEqual(H.stepDayPx(999, -1), 40, 'unknown gantt width snaps to middle then steps down');
+
+assert.strictEqual(H.stepGraphZoom(1, 1), 1.25);
+assert.strictEqual(H.stepGraphZoom(1, -1), 0.8);
+assert.strictEqual(H.stepGraphZoom(0.6, -1), 0.6, 'graph zoom clamps at min');
+assert.strictEqual(H.stepGraphZoom(1.6, 1), 1.6, 'graph zoom clamps at max');
+assert.strictEqual(H.stepGraphZoom(999, 1), 1.25, 'unknown graph zoom snaps to middle then steps up');
+assert.strictEqual(H.stepGraphZoom(undefined, -1), 0.8, 'unknown graph zoom snaps to middle then steps down');
+assert.strictEqual(H.stepLadder([10, 20, 30], 99, 0), 20, 'shared ladder snaps unknown to middle');
 
 const stripped = H.stripLaterSprints({
   A: { personId: 'p1', start: 0, days: 5 },

@@ -193,6 +193,10 @@
             </button>
           </sc-if>
           <button onClick="{{ toggleGraphFullscreen }}" title="{{ graphFsTitle }}" style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:#514C43;cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">{{ graphFsIcon }}</button>
+          <span style="display:flex;align-items:center;gap:4px">
+            <button onClick="{{ graphZoomOut }}" title="Zoom out" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:{{ graphZoomOutColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">−</button>
+            <button onClick="{{ graphZoomIn }}" title="Zoom in" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:{{ graphZoomInColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">+</button>
+          </span>
           <span title="Dependency ticket not assigned yet" style="display:inline-flex;align-items:center;gap:5px">
             <svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><path d="M1.5,4 C10,4 14,4 20,4" fill="none" stroke="#DED8CC" stroke-width="1.5" stroke-linecap="round"></path><polygon points="26,4 20,1.4 20,6.6" fill="#DED8CC"></polygon></svg>
             <span style="font-size:10.5px;color:#A29C90;letter-spacing:.04em">pending</span>
@@ -213,7 +217,8 @@
       </div>
 
       <div id="graph-scroll" style="flex:1 1 auto;overflow:auto;padding:0 22px 40px">
-        <div onClick="{{ onGraphBgClick }}" style="position:relative;width:{{ graphW }}px;height:{{ graphH }}px">
+        <div onClick="{{ onGraphBgClick }}" style="width:{{ graphScaledW }}px;height:{{ graphScaledH }}px">
+          <div style="position:relative;width:{{ graphW }}px;height:{{ graphH }}px;transform:{{ graphTransform }};transform-origin:0 0">
 
           <sc-for list="{{ columns }}" as="c" hint-placeholder-count="3">
             <div style="position:absolute;top:12px;left:{{ c.x }}px;width:{{ c.w }}px;display:flex;flex-direction:column;gap:3px;align-items:center">
@@ -269,6 +274,7 @@
             <span onClick="{{ onMakeGate }}" style="position:absolute;left:{{ gateLeft }}px;top:{{ splitTop }}px;transform:translate(-50%,-100%);z-index:4;padding:2px 7px;border-radius:5px;border:1px solid #2A2721;background:#2A2721;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#FBFAF8;cursor:pointer;white-space:nowrap">Gate</span>
           </sc-if>
 
+          </div>
         </div>
       </div>
     </section>
@@ -557,6 +563,7 @@ class Component extends DCLogic {
     autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS),
     scheduleOpts: { taskBufferDays: 0, epicTaxDays: 0 },
     ganttDayPx: 58,
+    graphZoom: 1,
     graphEdit: false,
     pendingParent: null,
     createTicketOpen: false,
@@ -1435,6 +1442,12 @@ class Component extends DCLogic {
   zoomIn = () => {
     this.setState(s => ({ ganttDayPx: SprintHorizon.stepDayPx(s.ganttDayPx, 1) }));
   };
+  graphZoomOut = () => {
+    this.setState(s => ({ graphZoom: SprintHorizon.stepGraphZoom(s.graphZoom, -1) }));
+  };
+  graphZoomIn = () => {
+    this.setState(s => ({ graphZoom: SprintHorizon.stepGraphZoom(s.graphZoom, 1) }));
+  };
 
   plan(t, pid, assign, people) {
     return this.planWithTickets(this.visibleTickets(), t, pid, assign, people);
@@ -1788,7 +1801,8 @@ class Component extends DCLogic {
     const ticketOf = (id) => tickets.find(t => t.id === id) || this.sourceTicket(id);
     const sprint = this.sprintDays();
     let { rects, columns, graphW, graphH } = this.layout();
-    if (s.graphFullscreen) {
+    const graphZoom = s.graphZoom || 1;
+    if (s.graphFullscreen && graphZoom === 1) {
       const el = typeof document !== 'undefined' ? document.getElementById('graph-scroll') : null;
       const padX = 44; // matches padding: 0 22px on the scroll container
       const availW = el ? Math.max(0, el.clientWidth - padX) : 0;
@@ -2248,6 +2262,12 @@ class Component extends DCLogic {
 
     return {
       columns, nodes, edges, graphW, graphH, days, rows, bands,
+      graphScaledW: Math.ceil(graphW * graphZoom),
+      graphScaledH: Math.ceil(graphH * graphZoom),
+      graphTransform: graphZoom === 1 ? 'none' : `scale(${graphZoom})`,
+      graphZoomIn: this.graphZoomIn, graphZoomOut: this.graphZoomOut,
+      graphZoomOutColor: graphZoom <= SprintHorizon.GRAPH_ZOOM[0] ? '#BDB6A9' : '#514C43',
+      graphZoomInColor: graphZoom >= SprintHorizon.GRAPH_ZOOM[SprintHorizon.GRAPH_ZOOM.length - 1] ? '#BDB6A9' : '#514C43',
       rowH: 62, barTop: 11, barH: 40,
       dayPx, ganttMinW: 232 + totalDays * dayPx,
       plannedPts, totalPts, usedPts: plannedPts, teamCap,
@@ -2327,10 +2347,10 @@ class Component extends DCLogic {
       splitGripBg: s.resizingSplit ? '#8A857B' : '#D8D2C6',
       toggleMultiSprint: this.toggleMultiSprint,
       zoomIn: this.zoomIn, zoomOut: this.zoomOut,
-      showZoom: multiOn && nVisible > 1,
+      showZoom: multiOn,
       showBands: nVisible > 1,
-      zoomOutColor: dayPx <= 28 ? '#BDB6A9' : '#514C43',
-      zoomInColor: dayPx >= 96 ? '#BDB6A9' : '#514C43',
+      zoomOutColor: dayPx <= SprintHorizon.GANTT_DAY_PX[0] ? '#BDB6A9' : '#514C43',
+      zoomInColor: dayPx >= SprintHorizon.GANTT_DAY_PX[SprintHorizon.GANTT_DAY_PX.length - 1] ? '#BDB6A9' : '#514C43',
       multiTitle: multiOn ? 'Turn off multi-sprint' : 'Plan across up to 7 sprints',
       multiBorder: multiOn ? '#2A2721' : '#E4DFD5',
       multiBg: multiOn ? '#2A2721' : '#FFF',

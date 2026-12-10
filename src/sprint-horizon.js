@@ -2,6 +2,7 @@
 (function (root) {
   const MAX_SPRINTS = 7;
   const GANTT_DAY_PX = [28, 40, 58, 76, 96];
+  const GRAPH_ZOOM = [0.6, 0.8, 1, 1.25, 1.6];
 
   function sprintIndex(start, sprintDays) {
     return Math.floor(start / sprintDays);
@@ -29,11 +30,19 @@
     return Math.min(Math.max(1, n), cap);
   }
 
+  function stepLadder(ladder, current, dir) {
+    const i = ladder.indexOf(current);
+    const at = i < 0 ? Math.floor(ladder.length / 2) : i;
+    const j = Math.max(0, Math.min(ladder.length - 1, at + dir));
+    return ladder[j];
+  }
+
   function stepDayPx(current, dir) {
-    const i = GANTT_DAY_PX.indexOf(current);
-    const at = i < 0 ? 2 : i;
-    const j = Math.max(0, Math.min(GANTT_DAY_PX.length - 1, at + dir));
-    return GANTT_DAY_PX[j];
+    return stepLadder(GANTT_DAY_PX, current, dir);
+  }
+
+  function stepGraphZoom(current, dir) {
+    return stepLadder(GRAPH_ZOOM, current, dir);
   }
 
   /** For each end, how many earlier entries share it; same-day gate marks stack by this. */
@@ -295,8 +304,8 @@
   }
 
   const api = {
-    MAX_SPRINTS, GANTT_DAY_PX,
-    sprintIndex, visibleSprintCount, stepDayPx, sameEndStack, stripLaterSprints, planAssignment,
+    MAX_SPRINTS, GANTT_DAY_PX, GRAPH_ZOOM,
+    sprintIndex, visibleSprintCount, stepLadder, stepDayPx, stepGraphZoom, sameEndStack, stripLaterSprints, planAssignment,
     blockDaySet, blockedInSprint, effectiveCap, spanEnd,
     wholeDays, occupiedDays, partEnds, take
   };

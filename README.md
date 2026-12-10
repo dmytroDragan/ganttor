@@ -40,6 +40,7 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`
+- **Zoom** — **− / +** in the dependency graph header scales the whole map; with multi-sprint on, **− / +** in the Gantt Team header widens or narrows day columns
 
 ## Try it
 
