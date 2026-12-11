@@ -13,6 +13,7 @@
 <script src="./src/sprint-horizon.js"></script>
 <script src="./src/auto-plan.js"></script>
 <script src="./src/feature-flags.js"></script>
+<script src="./src/epic-gantt.js"></script>
 <script src="./src/role-load.js"></script>
 </head>
 <body>
@@ -293,7 +294,10 @@
      <div style="position:relative;min-width:{{ ganttMinW }}px;display:flex;flex-direction:column">
       <div style="position:sticky;top:0;z-index:3;flex:0 0 auto;display:flex;align-items:stretch;border-bottom:1px solid #EBE7DF;background:#FFFFFF">
         <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;position:sticky;left:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px 11px 18px;font-size:12px;font-weight:600;border-right:1px solid #F2EEE7;background:#FFFFFF">
-          <span>Team</span>
+          <span role="group" aria-label="Gantt rows" style="display:flex;padding:2px;border:1px solid #E4DFD5;border-radius:8px;background:#F7F4EE">
+            <button type="button" onClick="{{ showTeamAxis }}" aria-pressed="{{ teamPressed }}" style="height:22px;padding:0 8px;border:0;border-radius:6px;background:{{ teamAxisBg }};font-family:inherit;font-size:12px;font-weight:600;color:{{ teamAxisInk }};cursor:pointer">Team</button>
+            <button type="button" onClick="{{ showEpicAxis }}" aria-pressed="{{ epicPressed }}" title="Rows are epics, then features. The gate stays." style="height:22px;padding:0 8px;border:0;border-radius:6px;background:{{ epicAxisBg }};font-family:inherit;font-size:12px;font-weight:600;color:{{ epicAxisInk }};cursor:pointer">Epic</button>
+          </span>
           <sc-if value="{{ showZoom }}" hint-placeholder-val="{{ false }}">
             <span style="display:flex;align-items:center;gap:4px">
               <button onClick="{{ zoomOut }}" title="Zoom out" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:{{ zoomOutColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">−</button>
@@ -331,6 +335,7 @@
             <span style="position:absolute;top:{{ m.chipTop }}px;{{ m.chipSide }};padding:2px 6px;border-radius:5px;background:#2A2721;color:#FBFAF8;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;white-space:nowrap">{{ m.title }}</span>
           </div>
         </sc-for>
+        <sc-if value="{{ showTeam }}" hint-placeholder-val="{{ true }}">
         <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
           <div style="display:flex;align-items:stretch;border-bottom:1px solid #F2EEE7;background:{{ r.rowBg }};animation:{{ r.anim }};transition:background .2s">
             <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;overflow:hidden;position:sticky;left:0;z-index:2;display:flex;flex-direction:column;gap:7px;padding:13px 16px 13px 18px;border-right:1px solid #F2EEE7;box-shadow:0 1px 0 #F2EEE7;background:{{ r.rowBg }}">
@@ -413,6 +418,44 @@
           </div>
           <div style="flex:1 1 auto"></div>
         </div>
+        </sc-if>
+        <sc-if value="{{ showEpic }}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{ epicRows }}" as="r" hint-placeholder-count="2">
+            <sc-if value="{{ r.isHead }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:stretch;border-bottom:1px solid #F2EEE7;background:#F7F4EE">
+                <div style="flex:0 0 232px;width:232px;position:sticky;left:0;z-index:2;padding:8px 18px 6px;border-right:1px solid #F2EEE7;background:#F7F4EE;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8A857B">{{ r.label }}</div>
+                <div style="flex:1 1 auto;background:#F7F4EE"></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ r.isBar }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;align-items:stretch;border-bottom:1px solid #F2EEE7;background:#FFFFFF">
+                <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;overflow:hidden;position:sticky;left:0;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 16px 8px 18px;border-right:1px solid #F2EEE7;background:#FFFFFF">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                    <sc-if value="{{ r.showSwatch }}" hint-placeholder-val="{{ true }}">
+                      <span style="flex:0 0 auto;width:8px;height:8px;border-radius:2px;background:{{ r.swatch }}"></span>
+                    </sc-if>
+                    <span style="font-size:12.5px;font-weight:600;color:#1B1A17;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+                  </div>
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8A857B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.sub }}</div>
+                </div>
+                <div style="position:relative;flex:1 1 auto;min-width:0;height:{{ r.trackH }}px">
+                  <div style="position:absolute;inset:0;display:flex">
+                    <sc-for list="{{ days }}" as="d" hint-placeholder-count="10">
+                      <div style="flex:1 0 {{ dayPx }}px;min-width:{{ dayPx }}px;border-left:1px solid {{ d.line }}"></div>
+                    </sc-for>
+                  </div>
+                  <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="1">
+                    <div title="{{ b.tip }}" style="position:absolute;top:{{ b.top }}px;height:{{ barH }}px;left:{{ b.left }}%;width:{{ b.width }}%;border-radius:9px;overflow:hidden;display:flex;align-items:center;padding:0 9px;background:{{ b.bg }};border:{{ b.border }}">
+                      <sc-if value="{{ b.showLabel }}" hint-placeholder-val="{{ false }}">
+                        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;white-space:nowrap;color:{{ b.ink }}">{{ b.label }}</span>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </sc-for>
+        </sc-if>
       </div>
      </div>
     </section>
@@ -564,6 +607,7 @@ class Component extends DCLogic {
     scheduleOpts: { taskBufferDays: 0, epicTaxDays: 0 },
     ganttDayPx: 58,
     graphZoom: 1,
+    ganttAxis: 'team',
     graphEdit: false,
     pendingParent: null,
     createTicketOpen: false,
@@ -1442,6 +1486,8 @@ class Component extends DCLogic {
   zoomIn = () => {
     this.setState(s => ({ ganttDayPx: SprintHorizon.stepDayPx(s.ganttDayPx, 1) }));
   };
+  showTeamAxis = () => { this.setState({ ganttAxis: 'team' }); };
+  showEpicAxis = () => { this.setState({ ganttAxis: 'epic' }); };
   graphZoomOut = () => {
     this.setState(s => ({ graphZoom: SprintHorizon.stepGraphZoom(s.graphZoom, -1) }));
   };
@@ -2197,6 +2243,67 @@ class Component extends DCLogic {
       };
     });
 
+    const epicAxis = s.ganttAxis === 'epic';
+    const epicCols = (typeof GraphEpicOrder !== 'undefined' && GraphEpicOrder.orderEpicColumns)
+      ? GraphEpicOrder.orderEpicColumns(this.EPICS, tickets, gates)
+      : this.EPICS;
+    const placed = [];
+    tickets.forEach(t => {
+      const a = s.assign[t.id];
+      if (!a) return;
+      const person = s.people.find(p => p.id === a.personId);
+      const blocked = SprintHorizon.blockDaySet(person && person.blocks, ganttDateIsos);
+      const end = SprintHorizon.partEnds(a.start, a, blocked).end;
+      placed.push({ id: t.id, epic: t.epic, features: t.features || [], start: a.start, end: end });
+    });
+    const board = (typeof EpicGantt !== 'undefined')
+      ? EpicGantt.layout(placed, epicCols)
+      : { epics: [], features: [] };
+    const hueOf = (id) => {
+      const ep = epicCols.find(e => e.id === id) || this.epic(id);
+      return (ep && ep.hue != null) ? ep.hue : 40;
+    };
+    const spanBar = (start, end, hue, tip, label) => {
+      const width = totalDays > 0 ? ((end - start) / totalDays) * 100 : 0;
+      return {
+        left: totalDays > 0 ? (start / totalDays) * 100 : 0,
+        width: width,
+        top: 11,
+        bg: `oklch(0.93 0.055 ${hue})`,
+        border: `1px solid oklch(0.84 0.08 ${hue})`,
+        ink: `oklch(0.4 0.11 ${hue})`,
+        label: label || '',
+        showLabel: !!label && width > 6.5,
+        tip: tip
+      };
+    };
+    const epicRows = [{ isHead: true, isBar: false, label: 'Epics', bars: [], showSwatch: false, name: '', sub: '', trackH: 0 }];
+    board.epics.forEach(row => {
+      const hue = hueOf(row.id);
+      epicRows.push({
+        isHead: false, isBar: true, showSwatch: true,
+        name: row.name, sub: row.id + ' · ' + row.ids.length + (row.ids.length === 1 ? ' ticket' : ' tickets'),
+        swatch: `oklch(0.55 0.12 ${hue})`,
+        trackH: 62,
+        bars: [spanBar(row.start, row.end, hue, row.name + ' · ' + row.ids.join(', '))]
+      });
+    });
+    epicRows.push({ isHead: true, isBar: false, label: 'Features', bars: [], showSwatch: false, name: '', sub: '', trackH: 0 });
+    board.features.forEach(row => {
+      const multi = row.epics.length > 1;
+      const lanes = row.segments.reduce((m, seg) => Math.max(m, seg.lane + 1), 1);
+      epicRows.push({
+        isHead: false, isBar: true, showSwatch: false,
+        name: row.name, sub: row.epics.join(' · '),
+        trackH: 11 + lanes * 46 + 11,
+        bars: row.segments.map(seg => {
+          const bar = spanBar(seg.start, seg.end, hueOf(seg.epic), row.name + ' · ' + seg.epic + ' · ' + seg.ids.join(', '), multi ? seg.epic : '');
+          bar.top = 11 + seg.lane * 46;
+          return bar;
+        })
+      });
+    });
+
     const totalPts = tickets.reduce((a, t) => a + t.pts, 0);
     const plannedPts = Object.keys(s.assign).reduce((a, k) => {
       const t = ticketOf(k);
@@ -2261,7 +2368,7 @@ class Component extends DCLogic {
     };
 
     return {
-      columns, nodes, edges, graphW, graphH, days, rows, bands,
+      columns, nodes, edges, graphW, graphH, days, rows, epicRows, bands,
       graphScaledW: Math.ceil(graphW * graphZoom),
       graphScaledH: Math.ceil(graphH * graphZoom),
       graphTransform: graphZoom === 1 ? 'none' : `scale(${graphZoom})`,
@@ -2347,6 +2454,14 @@ class Component extends DCLogic {
       splitGripBg: s.resizingSplit ? '#8A857B' : '#D8D2C6',
       toggleMultiSprint: this.toggleMultiSprint,
       zoomIn: this.zoomIn, zoomOut: this.zoomOut,
+      showTeam: !epicAxis, showEpic: epicAxis,
+      showTeamAxis: this.showTeamAxis, showEpicAxis: this.showEpicAxis,
+      teamPressed: epicAxis ? 'false' : 'true',
+      epicPressed: epicAxis ? 'true' : 'false',
+      teamAxisBg: epicAxis ? 'transparent' : '#FFF',
+      teamAxisInk: epicAxis ? '#6B655A' : '#1B1A17',
+      epicAxisBg: epicAxis ? '#FFF' : 'transparent',
+      epicAxisInk: epicAxis ? '#1B1A17' : '#6B655A',
       showZoom: multiOn,
       showBands: nVisible > 1,
       zoomOutColor: dayPx <= SprintHorizon.GANTT_DAY_PX[0] ? '#BDB6A9' : '#514C43',

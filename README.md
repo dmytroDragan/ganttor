@@ -39,8 +39,9 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 - **Gate** — a named finish with no story points. The graph draws one bar under the tickets it waits on; the Gantt draws one dashed line on the day the last of them finishes, across every row. A ticket that depends on the gate cannot start earlier. The sample backlog has **Checkout ready**: CHK-104 waits on that gate instead of listing CHK-102 and PAY-201 itself.  
 
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
+- **Epic Gantt** — **Team | Epic** in the Gantt header. Epic rows are one span from the first scheduled day of that epic to the last. Each feature is then its own row, collecting every scheduled ticket with that name from any epic; the bar color is the epic. A ticket with two features appears on both rows. Untagged tickets stay on the epic span. The gate line stays. Capacity, blocked days, and drop-to-assign stay on Team.  
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`
-- **Zoom** — **− / +** in the dependency graph header scales the whole map; with multi-sprint on, **− / +** in the Gantt Team header widens or narrows day columns
+- **Zoom** — **− / +** in the dependency graph header scales the whole map; with multi-sprint on, **− / +** in the Gantt header widens or narrows day columns
 
 ## Try it
 
