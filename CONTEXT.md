@@ -28,6 +28,10 @@ _Avoid_: Block (a block is a person's unavailable days), ticket (a gate carries 
 A named slice tag on a ticket (`features` string array). Used only for feature flags, not for epic grouping.
 _Avoid_: Tag, label, epic (epic is a separate grouping)
 
+**Priority**:
+A rank on an epic or a ticket: highest, high, medium, low, or lowest. A ticket with no rank uses its epic's rank. A missing epic rank is medium. A ticket must not be more urgent than a ticket it waits on.
+_Avoid_: Rank, severity, feature flag
+
 **Feature flag**:
 On/off state for one feature name in the current plan (`featureFlags`). When off, tickets whose features are all off are hidden from the working view.
 _Avoid_: Toggle, filter (unless describing UI chrome)

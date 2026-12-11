@@ -12,9 +12,9 @@
     "8": { "tshirt": "L", "days": 8 }
   },
   "epics": [
-    { "id": "CHK", "name": "Checkout Flow Rebuild", "hue": 255 },
-    { "id": "PAY", "name": "Payments Service", "hue": 155 },
-    { "id": "ORD", "name": "Order Confirmation", "hue": 65 }
+    { "id": "CHK", "name": "Checkout Flow Rebuild", "hue": 255, "priority": "highest" },
+    { "id": "PAY", "name": "Payments Service", "hue": 155, "priority": "high" },
+    { "id": "ORD", "name": "Order Confirmation", "hue": 65, "priority": "medium" }
   ],
   "tickets": [
     { "id": "CHK-101", "epic": "CHK", "title": "Design token audit", "pts": 1, "deps": [] },

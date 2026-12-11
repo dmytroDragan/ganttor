@@ -51,7 +51,7 @@ function switches(assign, tickets) {
   const tk = [t('A1', 'A', 2), t('A2', 'A', 2), t('A3', 'A', 2), t('B1', 'B', 2), t('B2', 'B', 2), t('B3', 'B', 2)];
   const sticky = run(tk, {}, { switchGainDays: 99 });
   const eager = run(tk, {}, { switchGainDays: 0 });
-  assert.strictEqual(switches(sticky.assign, tk), 0, 'epic batching keeps each teammate on one epic');
+  assert.strictEqual(switches(sticky.assign, tk), 0, 'gain keeps each teammate on one epic');
   assert.ok(switches(eager.assign, tk) > 0, 'pure earliest-finish spreads epics across teammates');
 }
 
@@ -128,6 +128,28 @@ function switches(assign, tickets) {
   assert.ok(!r.skipped.some(s => s.id === 'C'), 'child is not skipped while members are still unplaced: ' + JSON.stringify(r.skipped));
   assert.ok(order.indexOf('A') < order.indexOf('C') && order.indexOf('B') < order.indexOf('C'), 'child is placed only after both members, got ' + order.join(','));
   assert.ok(r.assign.C.start >= Math.max(r.assign.A.start + r.assign.A.days, r.assign.B.start + r.assign.B.days));
+}
+
+{
+  const tk = [t('LOW', 'M', 8), t('HI', 'H', 1)];
+  const epics = [{ id: 'H', priority: 'highest' }, { id: 'M', priority: 'medium' }];
+  const planFn = (ticket, pid, a, p) => H.planAssignment(ticket, pid, a, p, tk, {
+    sprintDays: 10, maxSprints: 1, daysOf, strict: true
+  });
+  const r = AP.autoPlan({}, people, tk, planFn, { sprintDays: 10, daysOf, epics, switchGainDays: 0 });
+  assert.deepStrictEqual(r.planned, ['HI', 'LOW'], 'urgency beats a longer critical path');
+}
+
+{
+  const tk = [t('FEED', 'X', 1), t('SHORT', 'X', 3), t('AFTER', 'X', 5, ['G1'])];
+  const gates = [{ id: 'G1', deps: ['FEED'] }];
+  const cp = AP.criticalPath(tk, daysOf, gates);
+  assert.ok(cp.FEED > cp.SHORT, 'a gate carries the tail of the ticket that waits on it');
+  const planFn = (ticket, pid, a, p) => H.planAssignment(ticket, pid, a, p, tk, {
+    sprintDays: 10, maxSprints: 1, daysOf, strict: true, gates
+  });
+  const r = AP.autoPlan({}, people, tk, planFn, { sprintDays: 10, daysOf, gates, switchGainDays: 0 });
+  assert.strictEqual(r.planned[0], 'FEED', 'the gate tail places the feeder before a longer unrelated ticket, got ' + r.planned.join(','));
 }
 
 console.log('ok — auto-plan');

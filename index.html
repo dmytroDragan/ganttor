@@ -14,6 +14,7 @@
 <script src="./src/auto-plan.js"></script>
 <script src="./src/feature-flags.js"></script>
 <script src="./src/epic-gantt.js"></script>
+<script src="./src/epic-priority.js"></script>
 <script src="./src/role-load.js"></script>
 </head>
 <body>
@@ -223,7 +224,19 @@
 
           <sc-for list="{{ columns }}" as="c" hint-placeholder-count="3">
             <div style="position:absolute;top:12px;left:{{ c.x }}px;width:{{ c.w }}px;display:flex;flex-direction:column;gap:3px;align-items:center">
-              <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.1em;color:{{ c.ink }}">{{ c.id }}</div>
+              <div style="display:flex;align-items:center;justify-content:center;gap:2px">
+                <sc-if value="{{ c.showPriStep }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" onClick="{{ c.onPriorityDown }}" title="Lower" aria-label="{{ c.priDownLabel }}" style="display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border-radius:4px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:{{ c.priDownColor }};cursor:{{ c.priDownCursor }}">−</button>
+                </sc-if>
+                <button type="button" onClick="{{ c.onPriority }}" title="{{ c.priLabel }}" aria-label="{{ c.priLabel }}" style="display:flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer">
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                    <sc-for list="{{ c.priPaths }}" as="m" hint-placeholder-count="1">
+                      <path d="{{ m.d }}" fill="none" stroke="{{ m.color }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </sc-for>
+                  </svg>
+                </button>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.1em;color:{{ c.ink }}">{{ c.id }}</div>
+              </div>
               <div style="font-size:11px;color:#A29C90;text-align:center;line-height:1.2">{{ c.name }}</div>
             </div>
           </sc-for>
@@ -242,7 +255,21 @@
             <div draggable="{{ n.draggable }}" onDragStart="{{ n.onDragStart }}" onDragEnd="{{ n.onDragEnd }}" onMouseEnter="{{ n.onEnter }}" onMouseLeave="{{ n.onLeave }}" onClick="{{ n.onClick }}" title="{{ n.tip }}"
               style="position:absolute;left:{{ n.x }}px;top:{{ n.y }}px;width:{{ n.w }}px;height:{{ n.h }}px;z-index:{{ n.z }};display:flex;flex-direction:column;justify-content:space-between;overflow:{{ n.overflow }};padding:{{ n.pad }};border-radius:13px;cursor:{{ n.cursor }};user-select:none;background:{{ n.bg }};border:{{ n.border }};box-shadow:{{ n.shadow }};opacity:{{ n.opacity }};transform:{{ n.transform }};transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease,transform .2s cubic-bezier(.2,.9,.3,1.4),box-shadow .2s,opacity .35s,background .3s,border-color .3s">
               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px">
-                <span style="font-family:'JetBrains Mono',monospace;font-size:{{ n.keyFont }}px;font-weight:600;letter-spacing:.02em;white-space:nowrap;color:{{ n.ink }}">{{ n.label }}</span>
+                <span style="display:flex;align-items:center;gap:3px;min-width:0">
+                    <sc-if value="{{ n.showPriority }}" hint-placeholder-val="{{ false }}">
+                    <sc-if value="{{ n.showPriStep }}" hint-placeholder-val="{{ false }}">
+                      <button type="button" onClick="{{ n.onPriorityDown }}" title="Lower" aria-label="{{ n.priDownLabel }}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border-radius:4px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:{{ n.priDownColor }};cursor:{{ n.priDownCursor }}">−</button>
+                    </sc-if>
+                    <button type="button" onClick="{{ n.onPriority }}" title="{{ n.priLabel }}" aria-label="{{ n.priLabel }}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border:0;border-radius:3px;background:transparent;cursor:{{ n.priCursor }};pointer-events:{{ n.priEvents }}">
+                      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+                        <sc-for list="{{ n.priPaths }}" as="m" hint-placeholder-count="1">
+                          <path d="{{ m.d }}" fill="none" stroke="{{ m.color }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </sc-for>
+                      </svg>
+                    </button>
+                  </sc-if>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:{{ n.keyFont }}px;font-weight:600;letter-spacing:.02em;white-space:nowrap;color:{{ n.ink }}">{{ n.label }}</span>
+                </span>
                 <sc-if value="{{ n.showChip }}" hint-placeholder-val="{{ true }}">
                   <span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;padding:1px 5px;border-radius:5px;letter-spacing:.06em;white-space:nowrap;background:{{ n.chipBg }};color:{{ n.ink }}">{{ n.tshirt }}</span>
                 </sc-if>
@@ -434,6 +461,18 @@
                     <sc-if value="{{ r.showSwatch }}" hint-placeholder-val="{{ true }}">
                       <span style="flex:0 0 auto;width:8px;height:8px;border-radius:2px;background:{{ r.swatch }}"></span>
                     </sc-if>
+                    <sc-if value="{{ r.showPriority }}" hint-placeholder-val="{{ false }}">
+                      <sc-if value="{{ r.showPriStep }}" hint-placeholder-val="{{ false }}">
+                        <button type="button" onClick="{{ r.onPriorityDown }}" title="Lower" aria-label="{{ r.priDownLabel }}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border-radius:4px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:{{ r.priDownColor }};cursor:{{ r.priDownCursor }}">−</button>
+                      </sc-if>
+                      <button type="button" onClick="{{ r.onPriority }}" title="{{ r.priLabel }}" aria-label="{{ r.priLabel }}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer">
+                        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                          <sc-for list="{{ r.priPaths }}" as="m" hint-placeholder-count="1">
+                            <path d="{{ m.d }}" fill="none" stroke="{{ m.color }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+                          </sc-for>
+                        </svg>
+                      </button>
+                    </sc-if>
                     <span style="font-size:12.5px;font-weight:600;color:#1B1A17;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
                   </div>
                   <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8A857B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.sub }}</div>
@@ -551,9 +590,9 @@ class Component extends DCLogic {
   SPRINT = { name: 'Sprint 24 — Checkout Revamp', start: '2026-08-10', days: 10 };
 
   EPICS = [
-    { id: 'CHK', name: 'Checkout Flow Rebuild', hue: 255 },
-    { id: 'PAY', name: 'Payments Service', hue: 155 },
-    { id: 'ORD', name: 'Order Confirmation', hue: 65 }
+    { id: 'CHK', name: 'Checkout Flow Rebuild', hue: 255, priority: 'highest' },
+    { id: 'PAY', name: 'Payments Service', hue: 155, priority: 'high' },
+    { id: 'ORD', name: 'Order Confirmation', hue: 65, priority: 'medium' }
   ];
 
   SIZES = { 1: { t: 'XS', d: 1 }, 2: { t: 'S', d: 2 }, 3: { t: 'M', d: 3 }, 5: { t: 'M', d: 5 }, 8: { t: 'L', d: 8 } };
@@ -959,6 +998,65 @@ class Component extends DCLogic {
     return this.visibleTickets().find(t => t.id === id) || this.sourceTicket(id);
   }
   epic(id) { return this.EPICS.find(e => e.id === id); }
+
+  raiseTicketPriority(id) {
+    if (!this.state.graphEdit) return;
+    const result = EpicPriority.raiseTickets(this.TICKETS, this.GATES, this.EPICS, [id]);
+    if (!result.changed) return;
+    const extra = result.also.length ? ` · ${result.also.join(', ')} raised` : '';
+    this.applyGraphEdit(result.tickets, null, `${id} → ${result.label}${extra}`);
+  }
+
+  raiseEpicPriority(id) {
+    if (!this.state.graphEdit) return;
+    const result = EpicPriority.raiseEpic(this.TICKETS, this.GATES, this.EPICS, id);
+    if (!result.changed) return;
+    const name = (this.epic(id) && this.epic(id).name) || id;
+    const extra = result.also.length ? ` · ${result.also.join(', ')} raised` : '';
+    this.applyGraphEdit(result.tickets, null, `${name} → ${result.label}${extra}`, { epics: result.epics });
+  }
+
+  lowerTicketPriority(id) {
+    if (!this.state.graphEdit) return;
+    const result = EpicPriority.lowerTickets(this.TICKETS, this.GATES, this.EPICS, [id]);
+    if (!result.changed) return;
+    const extra = result.also.length ? ` · ${result.also.join(', ')} lowered` : '';
+    this.applyGraphEdit(result.tickets, null, `${id} → ${result.label}${extra}`);
+  }
+
+  lowerEpicPriority(id) {
+    if (!this.state.graphEdit) return;
+    const result = EpicPriority.lowerEpic(this.TICKETS, this.GATES, this.EPICS, id);
+    if (!result.changed) return;
+    const name = (this.epic(id) && this.epic(id).name) || id;
+    const extra = result.also.length ? ` · ${result.also.join(', ')} lowered` : '';
+    this.applyGraphEdit(result.tickets, null, `${name} → ${result.label}${extra}`, { epics: result.epics });
+  }
+
+  priorityView(epicId) {
+    const ep = this.epic(epicId);
+    const v = EpicPriority.view(ep && ep.priority);
+    const name = (ep && ep.name) || epicId;
+    const editing = !!this.state.graphEdit;
+    const capped = v.id === 'highest';
+    const floored = v.id === 'lowest';
+    return {
+      priPaths: v.paths,
+      priLabel: editing && !capped ? name + ', ' + v.label + ' — raise' : name + ', ' + v.label,
+      showPriStep: editing,
+      priDownLabel: 'Lower ' + name,
+      priDownColor: floored ? '#BDB6A9' : '#514C43',
+      priDownCursor: floored ? 'default' : 'pointer',
+      onPriority: (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (editing) this.raiseEpicPriority(epicId);
+      },
+      onPriorityDown: (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (editing) this.lowerEpicPriority(epicId);
+      }
+    };
+  }
   days(pts) { const s = this.SIZES[pts]; return s ? s.d : pts; }
   sprintDays() { return Math.max(3, this.SPRINT.days ?? this.props.sprintDays ?? 10); }
 
@@ -1028,13 +1126,15 @@ class Component extends DCLogic {
         epicTaxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0
       },
       tickets: GraphEdit.cloneTickets(this.TICKETS),
-      gates: this.cloneGates(this.GATES)
+      gates: this.cloneGates(this.GATES),
+      epics: this.EPICS.map(e => Object.assign({}, e))
     };
   }
 
   boardFromSnap(snap) {
     if (snap.tickets) this.TICKETS = GraphEdit.cloneTickets(snap.tickets);
     if (snap.gates) this.GATES = this.cloneGates(snap.gates);
+    if (snap.epics) this.EPICS = snap.epics.map(e => Object.assign({}, e));
     this.nextPid = this.maxNextPid(snap.people);
     return {
       people: snap.people,
@@ -1054,9 +1154,11 @@ class Component extends DCLogic {
       const patch = fn(s) || {};
       if (patch.tickets) this.TICKETS = patch.tickets;
       if (patch.gates) this.GATES = this.cloneGates(patch.gates);
+      if (patch.epics) this.EPICS = patch.epics;
       const rest = Object.assign({}, patch);
       delete rest.tickets;
       delete rest.gates;
+      delete rest.epics;
       return Object.assign({ past: [...s.past, snap].slice(-80), future: [] }, rest);
     });
   }
@@ -1311,6 +1413,7 @@ class Component extends DCLogic {
       addedDep || null
     );
     const patch = { tickets: nextTickets, gates: srcGates, assign };
+    if (extra && extra.epics) patch.epics = extra.epics;
     if (extra && Object.prototype.hasOwnProperty.call(extra, 'pendingParent')) {
       patch.pendingParent = extra.pendingParent;
     }
@@ -1450,7 +1553,8 @@ class Component extends DCLogic {
       Object.assign({
         sprintDays,
         daysOf: (pts) => this.days(pts),
-        gates: this.visibleGates()
+        gates: this.visibleGates(),
+        epics: this.EPICS
       }, s.autoPlanOpts)
     );
     const more = skipped.length > 3 ? `, +${skipped.length - 3} more` : '';
@@ -1809,7 +1913,9 @@ class Component extends DCLogic {
 
       const minW = (list.length ? Math.max(...list.map(l => l.side)) : 0) + 56;
       const colW = Math.max(epicRight - x + PAD / 2, minW);
-      columns.push({ id: ep.id, name: ep.name, x, w: colW, ink: `oklch(0.46 0.11 ${ep.hue})` });
+      columns.push(Object.assign({
+        id: ep.id, name: ep.name, x, w: colW, ink: `oklch(0.46 0.11 ${ep.hue})`
+      }, this.priorityView(ep.id)));
       maxBottom = Math.max(maxBottom, epicBottom);
       x += colW;
     });
@@ -1905,6 +2011,7 @@ class Component extends DCLogic {
       if (bad.length) violation[id] = `Overlaps or precedes ${bad.join(', ')}`;
     });
 
+    const pri = EpicPriority.audit(this.TICKETS, this.GATES, this.EPICS);
     const nodes = tickets.map(t => {
       const r = rects[t.id];
       if (!r) return null;
@@ -1919,6 +2026,9 @@ class Component extends DCLogic {
       const atMin = keys.length && +t.pts === keys[0];
       const atMax = keys.length && +t.pts === keys[keys.length - 1];
       const editing = !!s.graphEdit;
+      const lowDep = pri.problem[t.id];
+      const priLevel = EpicPriority.ofTicket(t, this.EPICS);
+      const atPriTop = priLevel.id === 'highest';
       return {
         id: t.id, label: t.id, title: t.title, titleInk: '#3A362F', metaInk: '#8A857B', tshirt: sz.t,
         meta: r.w >= 70 ? `${t.pts} pt${t.pts > 1 ? 's' : ''} · ${sz.d}d` : `${t.pts}p`,
@@ -1932,17 +2042,29 @@ class Component extends DCLogic {
         showSteppers: editing,
         showMeta: !editing,
         keyFont: r.w >= 70 ? 10 : 8.5,
+        showPriority: true,
+        priPaths: priLevel.paths,
+        priLabel: editing && !atPriTop ? `${t.id}, ${priLevel.label} — raise` : `${t.id}, ${priLevel.label}`,
+        priCursor: editing && !atPriTop ? 'pointer' : 'default',
+        priEvents: editing ? 'auto' : 'none',
+        showPriStep: editing,
+        priDownLabel: `Lower ${t.id}`,
+        priDownColor: priLevel.id === 'lowest' ? '#BDB6A9' : '#514C43',
+        priDownCursor: priLevel.id === 'lowest' ? 'default' : 'pointer',
         draggable: !a && !s.graphFullscreen && !editing,
         cursor: editing ? 'pointer' : (a ? 'pointer' : (s.graphFullscreen ? 'default' : 'grab')),
-        tip: editing
+        tip: (editing
           ? (pending ? `${t.id} selected · click a child` : `${t.title} · click to link · −/+ to resize`)
           : (a
             ? `${t.title} — assigned to ${person ? person.name : ''} · click the bar to unassign`
-            : `${t.title} · ${t.pts} pts (${sz.t}, ${sz.d} days)${(t.roles || []).length ? ' · roles ' + t.roles.join(', ') : ''}${t.deps.length ? ' · needs ' + t.deps.join(', ') : ''}`),
+            : `${t.title} · ${t.pts} pts (${sz.t}, ${sz.d} days)${(t.roles || []).length ? ' · roles ' + t.roles.join(', ') : ''}${t.deps.length ? ' · needs ' + t.deps.join(', ') : ''}`))
+          + (lowDep ? ` · ${lowDep} is only ${EpicPriority.ofTicket(this.sourceTicket(lowDep), this.EPICS).label}` : ''),
         bg: a ? 'transparent' : `oklch(0.975 0.022 ${r.hue})`,
         border: pending
           ? '2px solid #2A2721'
-          : a
+          : lowDep
+            ? '1.5px solid oklch(0.55 0.17 27)'
+            : a
             ? `1px dashed oklch(0.84 0.04 ${r.hue})`
             : ready
               ? `1.5px solid oklch(0.72 0.12 ${r.hue})`
@@ -1974,7 +2096,9 @@ class Component extends DCLogic {
           if (a) this.unassign(t.id);
         },
         onStepDown: (e) => { if (e) { e.stopPropagation(); e.preventDefault(); } this.stepEstimate(t.id, -1); },
-        onStepUp: (e) => { if (e) { e.stopPropagation(); e.preventDefault(); } this.stepEstimate(t.id, 1); }
+        onStepUp: (e) => { if (e) { e.stopPropagation(); e.preventDefault(); } this.stepEstimate(t.id, 1); },
+        onPriority: (e) => { if (e) { e.stopPropagation(); e.preventDefault(); } this.raiseTicketPriority(t.id); },
+        onPriorityDown: (e) => { if (e) { e.stopPropagation(); e.preventDefault(); } this.lowerTicketPriority(t.id); }
       };
     }).filter(Boolean);
 
@@ -1994,6 +2118,7 @@ class Component extends DCLogic {
         overflow: 'hidden',
         showTitle: false,
         showChip: false,
+        showPriority: false,
         showSteppers: false,
         showMeta: true,
         keyFont: 12,
@@ -2087,7 +2212,7 @@ class Component extends DCLogic {
       edges.push({
         d: `M${f.x.toFixed(1)},${f.y.toFixed(1)} C${c1.x.toFixed(1)},${c1.y.toFixed(1)} ${c2.x.toFixed(1)},${c2.y.toFixed(1)} ${tt.x.toFixed(1)},${tt.y.toFixed(1)}`,
         arrow: GraphEdgeArrow.arrowHeadOnCubic(f, c1, c2, tt, lit ? 16 : 13).points,
-        stroke: lit ? `oklch(0.58 0.12 ${B.hue})` : '#DED8CC',
+        stroke: pri.edge[d + '\0' + childId] ? 'oklch(0.55 0.17 27)' : (lit ? `oklch(0.58 0.12 ${B.hue})` : '#DED8CC'),
         sw: lit ? 2 : 1.3,
         dash: depMet(d) ? '5 6' : '0',
         hitEvents: s.graphEdit ? 'stroke' : 'none',
@@ -2277,23 +2402,23 @@ class Component extends DCLogic {
         tip: tip
       };
     };
-    const epicRows = [{ isHead: true, isBar: false, label: 'Epics', bars: [], showSwatch: false, name: '', sub: '', trackH: 0 }];
+    const epicRows = [{ isHead: true, isBar: false, label: 'Epics', bars: [], showSwatch: false, showPriority: false, name: '', sub: '', trackH: 0 }];
     board.epics.forEach(row => {
       const hue = hueOf(row.id);
-      epicRows.push({
-        isHead: false, isBar: true, showSwatch: true,
+      epicRows.push(Object.assign({
+        isHead: false, isBar: true, showSwatch: true, showPriority: true,
         name: row.name, sub: row.id + ' · ' + row.ids.length + (row.ids.length === 1 ? ' ticket' : ' tickets'),
         swatch: `oklch(0.55 0.12 ${hue})`,
         trackH: 62,
         bars: [spanBar(row.start, row.end, hue, row.name + ' · ' + row.ids.join(', '))]
-      });
+      }, this.priorityView(row.id)));
     });
-    epicRows.push({ isHead: true, isBar: false, label: 'Features', bars: [], showSwatch: false, name: '', sub: '', trackH: 0 });
+    epicRows.push({ isHead: true, isBar: false, label: 'Features', bars: [], showSwatch: false, showPriority: false, name: '', sub: '', trackH: 0 });
     board.features.forEach(row => {
       const multi = row.epics.length > 1;
       const lanes = row.segments.reduce((m, seg) => Math.max(m, seg.lane + 1), 1);
       epicRows.push({
-        isHead: false, isBar: true, showSwatch: false,
+        isHead: false, isBar: true, showSwatch: false, showPriority: false,
         name: row.name, sub: row.epics.join(' · '),
         trackH: 11 + lanes * 46 + 11,
         bars: row.segments.map(seg => {

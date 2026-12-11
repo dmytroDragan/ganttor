@@ -33,12 +33,13 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 
 - **Drag-and-drop assign** — drop onto a teammate; start day respects capacity, gaps, deps, and roles  
 - **Block day ranges** — optional per-person calendar `blocks` in `team.json`; gray on the Gantt, work can straddle (like weekends), effective capacity shrinks for those days  
-- **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected); keeps teammates on one epic unless switching finishes at least `gain` days earlier  
+- **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected). Ready tickets go by priority, then critical path. A gate counts in that path. Teammates stay on one epic unless switching finishes at least `gain` days earlier  
 - **Task buffer and switch tax.** Header day counts, both default 0. Buffer adds that many days after the estimate on every ticket. Switch tax adds that many days before the estimate when the previous ticket on that person is another epic. Neither counts as story points. Header edits last for the session. `sprint.schedule` in `tickets.json` stores the pair.
 - **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **Gate** (bubble on a selected ticket that already has deps) folds those deps into one gate, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Save tickets**
 - **Gate** — a named finish with no story points. The graph draws one bar under the tickets it waits on; the Gantt draws one dashed line on the day the last of them finishes, across every row. A ticket that depends on the gate cannot start earlier. The sample backlog has **Checkout ready**: CHK-104 waits on that gate instead of listing CHK-102 and PAY-201 itself.  
 
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
+- **Epic priority** — each epic is highest, high, medium, low, or lowest, shown as a chevron (equals for medium) on the graph column and the Epic Gantt row. A ticket with no priority uses its epic. In **Edit**, the icon raises a ticket or an epic one step, and **−** lowers it. Raising also raises anything that ticket waits on. Lowering also lowers every ticket that waits on it. A gate has no rank, so that rank keeps going through the gate, including past a ticket that is already low enough. An edge that already breaks that rule is red. **Save tickets** writes `epics[].priority` and `tickets[].priority`. Auto-plan places a higher rank first.
 - **Epic Gantt** — **Team | Epic** in the Gantt header. Epic rows are one span from the first scheduled day of that epic to the last. Each feature is then its own row, collecting every scheduled ticket with that name from any epic; the bar color is the epic. A ticket with two features appears on both rows. Untagged tickets stay on the epic span. The gate line stays. Capacity, blocked days, and drop-to-assign stay on Team.  
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`
 - **Zoom** — **− / +** in the dependency graph header scales the whole map; with multi-sprint on, **− / +** in the Gantt header widens or narrows day columns
@@ -65,7 +66,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 
 | File | Role |
 |------|------|
-| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan.switchGainDays`, optional `sprint.schedule.taskBufferDays` and `sprint.schedule.epicTaxDays`), epics, sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `features`, optional `roles`), optional `gates` (`id`, `title`, `deps`) |
+| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan.switchGainDays`, optional `sprint.schedule.taskBufferDays` and `sprint.schedule.epicTaxDays`), epics (`id`, `name`, `hue`, optional `priority`), sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `priority`, optional `features`, optional `roles`), optional `gates` (`id`, `title`, `deps`) |
 | `data/team.json` | Role catalog (`roles` ids) + people (`id`, `name`, `roles`, `capacity`, optional `blocks: [{ start, end }]` ISO dates) |
 | `sprint-plan.json` | Optional saved schedule (`gantt`, `capacityPlan`, totals, optional `featureFlags`) |
 

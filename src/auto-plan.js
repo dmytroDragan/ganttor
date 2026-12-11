@@ -1,4 +1,4 @@
-/** Auto-plan: epic-batched earliest-finish scheduler with same-epic stickiness for sprint planner. */
+/** Auto-plan: priority-then-critical-path list scheduler with same-epic stickiness. */
 (function (root) {
   const DEFAULTS = { switchGainDays: 2 };
   const KIND_RANK = { same: 0, idle: 1, switch: 2 };
@@ -9,11 +9,22 @@
     return null;
   }
 
-  function criticalPath(tickets, daysOf) {
-    const byId = {};
+  function priorityApi() {
+    if (typeof EpicPriority !== 'undefined') return EpicPriority;
+    if (typeof require !== 'undefined') return require('./epic-priority.js');
+    return null;
+  }
+
+  // A gate has no duration. Its deps still carry the tail of whatever waits on it.
+  function criticalPath(tickets, daysOf, gates) {
+    const dur = {};
     const children = {};
-    tickets.forEach(t => { byId[t.id] = t; });
-    tickets.forEach(t => (t.deps || []).forEach(d => { (children[d] = children[d] || []).push(t.id); }));
+    const add = (id, deps, own) => {
+      dur[id] = own;
+      (deps || []).forEach(d => { (children[d] = children[d] || []).push(id); });
+    };
+    (tickets || []).forEach(t => { if (t && t.id) add(t.id, t.deps, daysOf(t.pts)); });
+    (gates || []).forEach(g => { if (g && g.id) add(g.id, g.deps, 0); });
     const memo = {};
     const seen = {};
     const cp = (id) => {
@@ -21,10 +32,10 @@
       if (seen[id]) return 0;
       seen[id] = true;
       const tail = (children[id] || []).reduce((m, k) => Math.max(m, cp(k)), 0);
-      memo[id] = daysOf(byId[id].pts) + tail;
+      memo[id] = (dur[id] || 0) + tail;
       return memo[id];
     };
-    tickets.forEach(t => cp(t.id));
+    (tickets || []).forEach(t => { if (t && t.id) cp(t.id); });
     return memo;
   }
 
@@ -62,8 +73,12 @@
       ptsOf[t.id] = t.pts;
       tickById[t.id] = t;
     });
-    const cp = criticalPath(tickets, daysOf);
-    const byPriority = (a, b) => cp[b.id] - cp[a.id] || b.pts - a.pts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const cp = criticalPath(tickets, daysOf, o.gates);
+    const pri = priorityApi();
+    const epicById = {};
+    (o.epics || []).forEach(e => { if (e && e.id) epicById[e.id] = e; });
+    const urg = (t) => pri ? pri.urgency(pri.levelId(t, epicById)) : 0;
+    const byPriority = (a, b) => urg(b) - urg(a) || cp[b.id] - cp[a.id] || b.pts - a.pts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     const pending = new Set(tickets.filter(t => !assign[t.id]).map(t => t.id));
     const planned = [];
     const skipped = [];
@@ -112,8 +127,6 @@
       return { pid: pick.pid, start: pick.start, days: pick.days, taxDays: pick.taxDays, bufferDays: pick.bufferDays };
     };
 
-    // Batch by epic: finish the current epic's ready tickets before starting another epic.
-    let cur = null;
     while (pending.size) {
       const ready = [...pending].map(id => tickById[id])
         .filter(t => !(t.deps || []).some(d => blockedBy(d, {})));
@@ -127,9 +140,7 @@
         orphans.forEach(t => { pending.delete(t.id); skipped.push({ id: t.id, hint: 'Blocked' }); });
         continue;
       }
-      const inEpic = cur ? ready.filter(t => t.epic === cur) : [];
-      const t = (inEpic.length ? inEpic : ready).slice().sort(byPriority)[0];
-      cur = t.epic;
+      const t = ready.slice().sort(byPriority)[0];
       pending.delete(t.id);
       const r = place(t);
       if (r.hint) skipped.push({ id: t.id, hint: r.hint });

@@ -16,7 +16,7 @@ Gain is a non-negative number. "Sticky" means a teammate whose latest-ending tic
 
 ## How a ticket is placed
 
-For each unassigned ticket, in epic-batched order, Auto-plan does this:
+For each unassigned ticket, highest priority first and then critical path, Auto-plan does this:
 
 1. Ask every teammate for a placement that respects roles, capacity, dependencies and the sprint horizon.
 2. `best` is the candidate with the earliest finish. Ties go to same-epic teammates, then to lower sprint load, then to team order.
