@@ -1730,7 +1730,7 @@ class Component extends DCLogic {
     const roles = Object.keys(d.roles).filter(k => d.roles[k]);
     this.closeCreatePerson();
     this.commit(s => ({ people: [...s.people, { id, name, roles, cap: 20, blocks: [] }] }));
-    this.say('info', 'Teammate added — set their name and capacity');
+    this.say('info', 'Teammate added — set their capacity');
   };
 
   removePerson(pid) {
