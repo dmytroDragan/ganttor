@@ -30,6 +30,7 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 - **Ready-ticket highlight** — unblocked work glows so you know what can go next  
 - **Feature flags** — optional `features` on tickets; toggle slices off the map/Gantt (deps bridge across gaps)  
 - **Role limits** — optional `roles` on tickets; only teammates sharing a role can take them (unconstrained = anyone); with multiple roles in `team.json`, the header shows Planned / Capacity / Fill **per role**  
+- **Add teammate** — opens a popup for a name and roles from the `team.json` catalog; leave every role unchecked for an unconstrained teammate  
 
 - **Drag-and-drop assign** — drop onto a teammate; start day respects capacity, gaps, deps, and roles  
 - **Block day ranges** — optional per-person calendar `blocks` in `team.json`; gray on the Gantt, work can straddle (like weekends), effective capacity shrinks for those days  
