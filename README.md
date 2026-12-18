@@ -53,9 +53,17 @@ Serve the project over HTTP (the app loads JSON via `fetch`). First load needs t
 npm start
 ```
 
+Optional: point at other local JSON files (paths relative to the current working directory, or absolute). The app still fetches `/data/team.json` and `/data/tickets.json`; the server serves your files at those URLs.
+
+```bash
+node server.js --team t.json --tickets asa.json
+# or
+npm start -- --team t.json --tickets asa.json
+```
+
 Open [http://localhost:8000/](http://localhost:8000/).
 
-1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch.  
+1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch. With `--team` / `--tickets`, those files are used instead.  
 2. Drag a glowing (ready) ticket onto a teammate; click a Gantt bar to unassign.
 3. Click **Auto-plan** to schedule everything still unassigned; tune `gain ≥` (days) in the header to control how strongly teammates stay on one epic (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). `buffer` and `switch tax` are day counts beside gain. One ⌘Z undoes the whole run, and one ⌘Z also undoes a buffer or switch-tax change.
 4. Use **Features** checkboxes to hide a slice (e.g. turn off `3ds`); deps bridge across hidden tickets.  
