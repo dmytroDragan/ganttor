@@ -240,4 +240,55 @@ assert.strictEqual(stripped.B, undefined);
   assert.strictEqual(r.hint, 'Too long');
 }
 
+// Sprint crossing: a ticket may end in the next sprint, but must start inside one.
+{
+  const pick = (ticket, assign, over) => H.planAssignment(ticket, 'p1', assign, people, [ticket], Object.assign({
+    sprintDays: 10, maxSprints: 7, daysOf: (p) => p, strict: true
+  }, over));
+  const holds = { C: { personId: 'p1', start: 0, days: 7 } };
+  const five = { id: 'X', pts: 5, deps: [] };
+
+  const off = pick(five, holds, {});
+  assert.strictEqual(off.start, 10, 'without crossing a 5-day ticket waits for sprint 2');
+
+  const on = pick(five, holds, { crossSprint: true });
+  assert.strictEqual(on.start, 7, 'with crossing it starts in sprint 1 and ends in sprint 2');
+  assert.strictEqual(on.end, 12);
+
+  const atEnd = pick(five, { C: { personId: 'p1', start: 0, days: 10 } }, { crossSprint: true });
+  assert.strictEqual(atEnd.start, 10, 'a start on the sprint boundary is not a start in sprint 1');
+
+  const capped = H.planAssignment(five, 'p1', holds, [{ id: 'p1', name: 'Maya Okonkwo', cap: 7 }],
+    [five, { id: 'C', pts: 3, deps: [] }], { sprintDays: 10, maxSprints: 7, daysOf: (p) => p, strict: true, crossSprint: true });
+  assert.strictEqual(capped.start, 10, 'points count in the sprint where the ticket starts: 3 + 5 > 7');
+
+  const dates = Array.from({ length: 70 }, (_, i) => 'd' + String(i).padStart(3, '0'));
+  const blockedDay = H.planAssignment(five, 'p1', holds, [{ id: 'p1', name: 'Maya Okonkwo', cap: 20, blocks: [{ start: 'd008', end: 'd008' }] }],
+    [five], { sprintDays: 10, maxSprints: 7, daysOf: (p) => p, strict: true, crossSprint: true, dates });
+  assert.strictEqual(blockedDay.start, 7, 'blocked days are skipped, not worked');
+  assert.strictEqual(blockedDay.end, 13, 'the blocked day pushes the end out by one day');
+
+  const single = pick(five, holds, { crossSprint: true, maxSprints: 1 });
+  assert.strictEqual(single.hint, 'Past sprint', 'one sprint on the board means no crossing');
+
+  const long = pick({ id: 'L', pts: 11, deps: [] }, {}, { crossSprint: true, daysOf: (p) => p });
+  assert.strictEqual(long.hint, 'Too long', 'a ticket longer than one sprint is still rejected');
+}
+
+// Turning multi-sprint off keeps only what fits in sprint 1: a ticket that starts in sprint 1
+// and ends in sprint 2 (crossing) is removed too, while a ticket that fits stays.
+{
+  const ppl = [{ id: 'p1', blocks: [] }];
+  const assign = {
+    A: { personId: 'p1', start: 0, days: 5, taxDays: 0, bufferDays: 0 },
+    B: { personId: 'p1', start: 8, days: 5, taxDays: 0, bufferDays: 0 },
+    C: { personId: 'p1', start: 12, days: 2, taxDays: 0, bufferDays: 0 }
+  };
+  const dates = Array.from({ length: 70 }, (_, i) => 'd' + String(i).padStart(3, '0'));
+  const kept = H.stripLaterSprints(assign, 10);
+  assert.deepStrictEqual(Object.keys(kept).sort(), ['A', 'B'], 'strip removes the ticket that starts in sprint 2');
+  assert.deepStrictEqual(H.endsPastSprint(kept, ppl, dates, 10), ['B'], 'the crossing ticket ends past sprint 1');
+  assert.deepStrictEqual(H.endsPastSprint({ A: assign.A }, ppl, dates, 10), [], 'a ticket inside sprint 1 stays');
+}
+
 console.log('sprint-horizon.test.js: ok');

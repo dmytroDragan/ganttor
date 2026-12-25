@@ -15,6 +15,8 @@
 <script src="./src/feature-flags.js"></script>
 <script src="./src/epic-gantt.js"></script>
 <script src="./src/epic-priority.js"></script>
+<script src="./src/plan-modes.js"></script>
+<script src="./src/plan-diagram.js"></script>
 <script src="./src/role-load.js"></script>
 </head>
 <body>
@@ -41,6 +43,19 @@
   .cmd .ghost { border-color:transparent; background:transparent; color:#8A857B; }
   .cmd .primary { border-color:#2A2721; background:#2A2721; color:#FBFAF8; font-weight:600; }
   .cmd .ico { font-family:'JetBrains Mono',monospace; font-size:13px; line-height:1; }
+  .pd { width:100vw; height:100vh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#FBFAF8; color:#1B1A17; font-family:'Instrument Sans',system-ui,sans-serif; font-size:12.5px; }
+  .pd[open] { display:flex; flex-direction:column; }
+  .pd-title { font-size:15px; font-weight:700; letter-spacing:-0.02em; }
+  .pd button[aria-pressed="true"] { border-color:#2A2721; background:#2A2721; color:#FBFAF8; }
+  .pd .cmd .cmd-end { margin-left:auto; }
+  .pd-axes { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 24px; color:#6B655A; }
+  .pd-axes select { height:28px; border:1px solid #E4DFD5; border-radius:8px; background:#fff; font:inherit; color:#514C43; }
+  .pd-plot { flex:1 1 auto; min-height:0; margin:0 24px; border:1px solid #EBE7DF; border-radius:12px; background:#fff; }
+  .pd-note { flex:0 0 auto; min-height:34px; padding:8px 24px; color:#6B655A; }
+  .pd-card { width:min(740px,94vw); max-height:94vh; padding:16px 18px; border:1px solid #DCD6C8; border-radius:14px; background:#fff; color:#1B1A17; box-shadow:0 18px 48px rgba(40,34,22,.22); }
+  .pd-card::backdrop { background:rgba(40,34,22,.28); }
+  .pd-card .cmd { padding:12px 0 0; border:0; }
+  .pd-sub { margin-top:3px; color:#6B655A; }
   @keyframes barIn { from { opacity:0; transform: scaleX(.55) translateY(6px); } to { opacity:1; transform: scaleX(1) translateY(0); } }
   @keyframes toastIn { from { opacity:0; transform: translate(-50%, 14px) scale(.96); } to { opacity:1; transform: translate(-50%, 0) scale(1); } }
   @keyframes shakeRow { 10%,90%{transform:translateX(-2px)} 30%,70%{transform:translateX(4px)} 50%{transform:translateX(-4px)} 100%{transform:translateX(0)} }
@@ -126,6 +141,9 @@
           </span>
           Multi-sprint
         </button>
+        <button onClick="{{ toggleCrossSprint }}" title="Let a ticket start in one sprint and finish in the next. Works only with Multi-sprint on. Off by default; the plan file keeps the setting." style="border-color:{{ crossBorder }};background:{{ crossBg }};color:{{ crossInk }};font-weight:600" style-hover="background:{{ crossHover }}">
+          Cross sprints {{ crossLabel }}
+        </button>
         <button onClick="{{ undo }}" title="Undo (⌘Z)" style="color:{{ undoColor }}" style-hover="background:#F7F4EE;border-color:#D8D2C6">
           <span class="ico">↺</span> Undo
         </button>
@@ -134,12 +152,15 @@
         </button>
       </div>
       <div class="cmd-group">
-        <button onClick="{{ autoPlan }}" title="Schedule every remaining ticket onto the team (roles, capacity and deps respected). Existing assignments stay." style-hover="background:#F7F4EE;border-color:#D8D2C6">
+        <button onClick="{{ autoPlan }}" title="Compare the Auto-plan modes on one diagram. Nothing changes until Apply." style-hover="background:#F7F4EE;border-color:#D8D2C6">
           <span class="ico">▶</span> Auto-plan
         </button>
-        <label class="field" title="Auto-plan: minimum finish-day gain (days) that justifies switching a teammate to another epic">
-          gain ≥ <input type="number" min="0" step="0.5" value="{{ autoGain }}" onChange="{{ onAutoGain }}"> d
-        </label>
+        <span class="field" title="{{ modeTitle }}">mode <b style="color:{{ modeInk }}">{{ modeName }}</b></span>
+        <sc-if value="{{ showGain }}" hint-placeholder-val="{{ false }}">
+          <label class="field" title="Switch a teammate to another epic when it finishes at least this many days earlier. Changing it re-plans the board.">
+            gain ≥ <input type="number" min="0" step="0.5" value="{{ gainDays }}" onChange="{{ onGainDays }}"> d
+          </label>
+        </sc-if>
         <label class="field" title="Extra days after the estimate on every ticket. Does not count as story points.">
           buffer <input type="number" min="0" step="1" value="{{ bufferDays }}" onChange="{{ onBufferDays }}"> d
         </label>
@@ -674,6 +695,7 @@ class Component extends DCLogic {
     featureFlags: {},
     autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS),
     scheduleOpts: { taskBufferDays: 0, epicTaxDays: 0 },
+    autoRun: null, // last Auto-plan on this board: { mode, ids } with the tickets it placed
     ganttDayPx: 58,
     graphZoom: 1,
     ganttAxis: 'team',
@@ -815,6 +837,7 @@ class Component extends DCLogic {
       assign[t.id] = { personId: p.id, start, days: this.days(t.pts) };
     });
     const multiSprint = !!(data.sprint && data.sprint.multiSprint);
+    const crossSprint = !!(data.sprint && data.sprint.crossSprint);
     const featureFlags = (data.featureFlags && typeof data.featureFlags === 'object' && !Array.isArray(data.featureFlags))
       ? Object.assign({}, data.featureFlags)
       : {};
@@ -833,13 +856,17 @@ class Component extends DCLogic {
         dates: this.dateIsos(multiSprint ? SprintHorizon.MAX_SPRINTS : 1),
         taskBufferDays: (this.state.scheduleOpts && this.state.scheduleOpts.taskBufferDays) || 0,
         epicTaxDays: (this.state.scheduleOpts && this.state.scheduleOpts.epicTaxDays) || 0,
+        crossSprint,
         gates: planGates
       })
     );
     if (!multiSprint) packed = SprintHorizon.stripLaterSprints(packed, this.sprintDays());
 
     this.nextPid = this.maxNextPid(people);
-    this.commit(() => ({ people, assign: packed, multiSprint, featureFlags }));
+    this.commit(() => ({
+      people, assign: packed, multiSprint, featureFlags, autoRun: null,
+      scheduleOpts: Object.assign({}, this.state.scheduleOpts, { crossSprint })
+    }));
     this.setState({ planFile: filename, savedAt: null });
     this.say(skipped.length ? 'warn' : 'ok',
       `Loaded ${Object.keys(assign).length} scheduled ticket${Object.keys(assign).length === 1 ? '' : 's'} from ${filename}${skipped.length ? ` · skipped ${skipped.join(', ')}` : ''}`);
@@ -897,7 +924,7 @@ class Component extends DCLogic {
     const teamHorizon = s.people.reduce((a, p) => a + this.effCapHorizon(p, nVisible, sprint, dateIsos), 0);
     const out = {
       generatedAt: new Date().toISOString(),
-      sprint: { name: this.SPRINT.name, start: this.SPRINT.start, workingDays: sprint, multiSprint: !!s.multiSprint },
+      sprint: { name: this.SPRINT.name, start: this.SPRINT.start, workingDays: sprint, multiSprint: !!s.multiSprint, crossSprint: !!(s.scheduleOpts && s.scheduleOpts.crossSprint) },
       featureFlags: Object.assign({}, s.featureFlags || {}),
       totals: {
         backlogPts: tickets.reduce((a, t) => a + t.pts, 0),
@@ -1160,8 +1187,11 @@ class Component extends DCLogic {
       featureFlags: Object.assign({}, s.featureFlags || {}),
       scheduleOpts: {
         taskBufferDays: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0,
-        epicTaxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0
+        epicTaxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0,
+        crossSprint: !!(s.scheduleOpts && s.scheduleOpts.crossSprint)
       },
+      autoPlanOpts: s.autoPlanOpts,
+      autoRun: s.autoRun,
       tickets: GraphEdit.cloneTickets(this.TICKETS),
       gates: this.cloneGates(this.GATES),
       epics: this.EPICS.map(e => Object.assign({}, e))
@@ -1180,8 +1210,11 @@ class Component extends DCLogic {
       featureFlags: Object.assign({}, snap.featureFlags || {}),
       scheduleOpts: {
         taskBufferDays: (snap.scheduleOpts && snap.scheduleOpts.taskBufferDays) || 0,
-        epicTaxDays: (snap.scheduleOpts && snap.scheduleOpts.epicTaxDays) || 0
-      }
+        epicTaxDays: (snap.scheduleOpts && snap.scheduleOpts.epicTaxDays) || 0,
+        crossSprint: !!(snap.scheduleOpts && snap.scheduleOpts.crossSprint)
+      },
+      autoPlanOpts: snap.autoPlanOpts,
+      autoRun: snap.autoRun
     };
   }
 
@@ -1401,6 +1434,8 @@ class Component extends DCLogic {
     const s = this.state;
     const cur = (s.scheduleOpts && s.scheduleOpts[key]) || 0;
     if (v === cur) return;
+    const name = key === 'taskBufferDays' ? 'Buffer' : 'Switch tax';
+    if (s.autoRun) { this.replan({ [key === 'taskBufferDays' ? 'buffer' : 'tax']: v }, `${name} ${v}d`); return; }
     const scheduleOpts = Object.assign({ taskBufferDays: 0, epicTaxDays: 0 }, s.scheduleOpts, { [key]: v });
     const tickets = this.visibleTickets();
     const packed = UnassignRecalc.repackAssign(
@@ -1409,7 +1444,6 @@ class Component extends DCLogic {
     );
     const gone = Object.keys(s.assign).filter(id => !packed[id]);
     this.commit(() => ({ scheduleOpts, assign: packed }));
-    const name = key === 'taskBufferDays' ? 'Buffer' : 'Switch tax';
     if (gone.length) this.say('warn', `${name} ${v}d · ${gone.join(', ')} left the board`);
     else this.say('ok', `${name} ${v}d`);
   }
@@ -1425,14 +1459,16 @@ class Component extends DCLogic {
 
   planWithTickets(tickets, t, pid, assign, people, schedule, gates) {
     const sch = schedule || this.state.scheduleOpts || {};
+    const maxSprints = (sch.multiSprint == null ? this.state.multiSprint : sch.multiSprint) ? SprintHorizon.MAX_SPRINTS : 1;
     return SprintHorizon.planAssignment(t, pid, assign, people, tickets, {
       sprintDays: this.sprintDays(),
-      maxSprints: this.state.multiSprint ? SprintHorizon.MAX_SPRINTS : 1,
+      maxSprints,
       daysOf: (pts) => this.days(pts),
       strict: this.strict(),
-      dates: this.dateIsos(),
+      dates: sch.dates || this.dateIsos(maxSprints),
       taskBufferDays: sch.taskBufferDays || 0,
       epicTaxDays: sch.epicTaxDays || 0,
+      crossSprint: !!sch.crossSprint,
       gates: gates || this.visibleGates()
     });
   }
@@ -1570,47 +1606,112 @@ class Component extends DCLogic {
 
   clearAll = () => {
     if (!Object.keys(this.state.assign).length) { this.say('info', 'Board is already empty'); return; }
-    this.commit(() => ({ assign: {} }));
+    this.commit(() => ({ assign: {}, autoRun: null }));
     this.say('info', 'Board cleared — ⌘Z to bring it back');
   };
 
-  setAutoPlanOpt(key, value) {
-    const parsed = parseFloat(value);
-    const v = isNaN(parsed) ? 0 : Math.max(0, parsed);
-    this.setState(s => ({ autoPlanOpts: Object.assign({}, s.autoPlanOpts, { [key]: v }) }));
+  autoPlan = () => {
+    PlanDiagram.open({
+      settings: this.planSettings(),
+      compute: (set) => this.autoPlans(set),
+      apply: (mode, plan, set) => this.applyAutoPlan(mode, plan, set)
+    });
+  };
+
+  planSettings() {
+    const s = this.state;
+    return {
+      gain: s.autoPlanOpts.switchGainDays,
+      buffer: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0,
+      tax: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0,
+      multi: !!s.multiSprint
+    };
   }
 
-  autoPlan = () => {
-    const s = this.state;
-    const tickets = this.visibleTickets();
-    const sprintDays = this.sprintDays();
-    const { assign, planned, skipped } = AutoPlan.autoPlan(
-      s.assign, s.people, tickets,
-      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p),
-      Object.assign({
-        sprintDays,
-        daysOf: (pts) => this.days(pts),
-        gates: this.visibleGates(),
-        epics: this.EPICS
-      }, s.autoPlanOpts)
-    );
+  // A header setting changed on an auto-planned board: run the same mode again with it.
+  replan(patch, note) {
+    const set = Object.assign(this.planSettings(), patch);
+    const mode = this.state.autoRun.mode;
+    this.applyAutoPlan(mode, this.autoPlans(set).picks[mode], set, note);
+  }
+
+  onGainDays = (e) => {
+    const v = parseFloat(e.target.value);
+    if (!(v >= 0) || v === this.state.autoPlanOpts.switchGainDays) return;
+    this.replan({ gain: v }, `Gain ${v}d`);
+  };
+
+  skipNote(skipped) {
     const more = skipped.length > 3 ? `, +${skipped.length - 3} more` : '';
-    const left = skipped.length
+    return skipped.length
       ? ` · ${skipped.length} left: ${skipped.slice(0, 3).map(x => `${x.id} (${x.hint})`).join(', ')}${more}`
       : '';
-    if (!planned.length) {
+  }
+
+  scheduleWith(set) {
+    return Object.assign({}, this.state.scheduleOpts, { taskBufferDays: set.buffer, epicTaxDays: set.tax });
+  }
+
+  // Every mode's plan for these settings. Tickets an earlier Auto-plan placed are planned again; the rest of the board is treated as if its own controls had been changed the same way:
+  // turning Multi-sprint off returns later tickets, and a new buffer or switch tax re-packs what is already scheduled.
+  autoPlans(set) {
+    const s = this.state;
+    const tickets = this.visibleTickets();
+    const sprint = this.sprintDays();
+    const gates = this.visibleGates();
+    const dates = this.dateIsos(SprintHorizon.MAX_SPRINTS);
+    const schedule = Object.assign(this.scheduleWith(set), { multiSprint: set.multi, dates });
+    const planFn = (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p, schedule, gates);
+    const was = s.scheduleOpts || {};
+    let assign = s.multiSprint && !set.multi ? this.firstSprintOnly(s.assign, s.people, sprint) : s.assign;
+    if (s.autoRun) assign = PlanModes.freeAuto(assign, s.autoRun.ids, tickets, gates);
+    if (set.buffer !== (was.taskBufferDays || 0) || set.tax !== (was.epicTaxDays || 0)) {
+      assign = UnassignRecalc.repackAssign(assign, s.people, tickets, planFn);
+    }
+    const blocked = {};
+    s.people.forEach(p => { blocked[p.id] = SprintHorizon.blockDaySet(p.blocks, dates); });
+    return PlanModes.compare({
+      tickets, people: s.people, gates, epics: this.EPICS, assign, sprintDays: sprint,
+      daysOf: (pts) => this.days(pts), planFn, gain: set.gain,
+      endOf: (id, a) => SprintHorizon.partEnds(a.start, a, blocked[a.personId]).end
+    });
+  }
+
+  applyAutoPlan(mode, plan, set, note) {
+    const s = this.state;
+    const { planned, skipped, assign } = plan.res;
+    const left = this.skipNote(skipped);
+    const was = s.scheduleOpts || {};
+    const changed = set.buffer !== (was.taskBufferDays || 0) || set.tax !== (was.epicTaxDays || 0) || set.multi !== !!s.multiSprint || !!note;
+    const autoPlanOpts = Object.assign({}, s.autoPlanOpts, { switchGainDays: set.gain });
+    if (!planned.length && !changed) {
+      this.setState({ autoPlanOpts });
       this.say('info', skipped.length ? `Auto-plan placed nothing${left}` : 'No unassigned tickets to auto-plan');
       return;
     }
-    this.commit(() => ({ assign }));
-    this.say(skipped.length ? 'warn' : 'ok', `Auto-planned ${planned.length} ticket${planned.length === 1 ? '' : 's'}${left}`);
-  };
+    const placed = new Set(planned.concat(s.autoRun ? s.autoRun.ids : []));
+    const autoRun = { mode, ids: Object.keys(assign).filter(id => placed.has(id)) };
+    this.commit(() => ({ assign, multiSprint: set.multi, scheduleOpts: this.scheduleWith(set), autoPlanOpts, autoRun }));
+    const name = PlanModes.MODES.find(m => m.id === mode).label;
+    this.say(skipped.length ? 'warn' : 'ok', `${note ? note + ' · ' : ''}${name}: planned ${planned.length} ticket${planned.length === 1 ? '' : 's'}${left}`);
+  }
+
+  // Tickets whose work or buffer runs past one sprint's end, counted on the planner's working days.
+  ticketsEndingPast(assign, people, sprint) {
+    return SprintHorizon.endsPastSprint(assign, people, this.dateIsos(SprintHorizon.MAX_SPRINTS), sprint);
+  }
+
+  firstSprintOnly(assign, people, sprint) {
+    const next = SprintHorizon.stripLaterSprints(assign, sprint);
+    this.ticketsEndingPast(next, people, sprint).forEach(id => { delete next[id]; });
+    return next;
+  }
 
   toggleMultiSprint = () => {
     const sprint = this.sprintDays();
     this.commit(s => {
       if (s.multiSprint) {
-        const next = SprintHorizon.stripLaterSprints(s.assign, sprint);
+        const next = this.firstSprintOnly(s.assign, s.people, sprint);
         const n = Object.keys(s.assign).length - Object.keys(next).length;
         this._toggleNote = n ? `Multi-sprint off — ${n} ticket${n === 1 ? '' : 's'} returned to the graph` : 'Multi-sprint off';
         return { multiSprint: false, assign: next };
@@ -1619,6 +1720,28 @@ class Component extends DCLogic {
       return { multiSprint: true };
     });
     this.say('info', this._toggleNote || 'Multi-sprint');
+  };
+
+  // Crossing changes only placement. Turning it on keeps every ticket where it is.
+  // Turning it off re-packs, so a ticket that needed the crossing leaves the board and is named.
+  toggleCrossSprint = () => {
+    const s = this.state;
+    const on = !(s.scheduleOpts && s.scheduleOpts.crossSprint);
+    const scheduleOpts = Object.assign({ taskBufferDays: 0, epicTaxDays: 0 }, s.scheduleOpts, { crossSprint: on });
+    if (on) {
+      this.commit(() => ({ scheduleOpts }));
+      this.say('info', 'Sprint crossing on — a ticket may end in the next sprint');
+      return;
+    }
+    const tickets = this.visibleTickets();
+    const packed = UnassignRecalc.repackAssign(
+      s.assign, s.people, tickets,
+      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p, scheduleOpts)
+    );
+    const gone = Object.keys(s.assign).filter(id => !packed[id]);
+    this.commit(() => ({ scheduleOpts, assign: packed }));
+    if (gone.length) this.say('warn', `Sprint crossing off · ${gone.join(', ')} left the board`);
+    else this.say('ok', 'Sprint crossing off');
   };
 
   zoomOut = () => {
@@ -1673,7 +1796,10 @@ class Component extends DCLogic {
       return;
     }
     const p = this.state.people.find(x => x.id === pid);
-    this.commit(s => ({ assign: Object.assign({}, s.assign, { [t.id]: SprintHorizon.take(pid, r) }) }));
+    this.commit(s => ({
+      assign: Object.assign({}, s.assign, { [t.id]: SprintHorizon.take(pid, r) }),
+      autoRun: s.autoRun && { mode: s.autoRun.mode, ids: s.autoRun.ids.filter(id => id !== t.id) }
+    }));
     const sprint = this.sprintDays();
     const si = SprintHorizon.sprintIndex(r.start, sprint);
     const dayIn = r.start - si * sprint + 1;
@@ -2584,8 +2710,14 @@ class Component extends DCLogic {
       sprintName: this.SPRINT.name, sprintSub,
       planFile: s.planFile, showPlanFile: !!s.planFile,
       undo: this.undo, redo: this.redo, clearAll: this.clearAll, addPerson: this.addPerson,
-      autoPlan: this.autoPlan, autoGain: s.autoPlanOpts.switchGainDays,
-      onAutoGain: (e) => this.setAutoPlanOpt('switchGainDays', e.target.value),
+      autoPlan: this.autoPlan,
+      modeName: s.autoRun ? PlanModes.MODES.find(m => m.id === s.autoRun.mode).label : 'none yet',
+      modeInk: s.autoRun ? '#1B1A17' : '#A29C90',
+      modeTitle: s.autoRun
+        ? 'The Auto-plan mode this board was planned with. Changing the settings beside it re-plans the board in this mode; tickets you placed by hand keep their teammate.'
+        : 'No Auto-plan on this board yet. Changing buffer or switch tax only shifts the tickets already placed.',
+      showGain: !!s.autoRun && s.autoRun.mode === 'default',
+      gainDays: s.autoPlanOpts.switchGainDays, onGainDays: this.onGainDays,
       bufferDays: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0,
       taxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0,
       onBufferDays: (e) => this.onScheduleDays('taskBufferDays', e.target.value),
@@ -2675,6 +2807,12 @@ class Component extends DCLogic {
       multiBg: multiOn ? '#2A2721' : '#FFF',
       multiHover: multiOn ? '#413C33' : '#F7F4EE',
       multiInk: multiOn ? '#FBFAF8' : '#514C43',
+      crossLabel: s.scheduleOpts && s.scheduleOpts.crossSprint ? 'on' : 'off',
+      crossBorder: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#2A2721' : '#E4DFD5',
+      crossBg: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#2A2721' : '#FFF',
+      crossHover: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#413C33' : '#F7F4EE',
+      crossInk: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#FBFAF8' : '#514C43',
+      toggleCrossSprint: this.toggleCrossSprint,
       multiKnobTrack: multiOn ? '#FBFAF8' : '#E4DFD5',
       multiKnob: multiOn ? '#2A2721' : '#FFFFFF',
       multiKnobLeft: multiOn ? '11px' : '1px'

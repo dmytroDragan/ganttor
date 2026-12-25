@@ -78,7 +78,9 @@
     const epicById = {};
     (o.epics || []).forEach(e => { if (e && e.id) epicById[e.id] = e; });
     const urg = (t) => pri ? pri.urgency(pri.levelId(t, epicById)) : 0;
-    const byPriority = (a, b) => urg(b) - urg(a) || cp[b.id] - cp[a.id] || b.pts - a.pts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    // epicRank (optional) orders whole epics first; without it every rank is 0 and the order is unchanged.
+    const rankOf = (t) => (o.epicRank && o.epicRank[t.epic] != null ? o.epicRank[t.epic] : 0);
+    const byPriority = (a, b) => rankOf(a) - rankOf(b) || urg(b) - urg(a) || cp[b.id] - cp[a.id] || b.pts - a.pts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
     const pending = new Set(tickets.filter(t => !assign[t.id]).map(t => t.id));
     const planned = [];
     const skipped = [];
@@ -106,9 +108,15 @@
     const place = (t) => {
       const cands = [];
       let firstErr = null;
+      let roleErr = null;
       people.forEach((p, order) => {
         const r = planFn(t, p.id, next, people);
-        if (r.error) { if (!firstErr) firstErr = r; return; }
+        // A wrong-role teammate is not the real reason when someone else failed for another reason.
+        if (r.error) {
+          if (r.hint === 'Wrong role') { if (!roleErr) roleErr = r; }
+          else if (!firstErr) firstErr = r;
+          return;
+        }
         const si = Math.floor(r.start / sprintDays);
         const prev = lastEpic(p.id, next, epicOf);
         const kind = prev === null ? 'idle' : prev === t.epic ? 'same' : 'switch';
@@ -119,7 +127,7 @@
           kind, load: loadIn(p.id, next, ptsOf, si, sprintDays), order
         });
       });
-      if (!cands.length) return { hint: firstErr.hint };
+      if (!cands.length) return { hint: (firstErr || roleErr).hint };
       cands.sort((a, b) => a.finish - b.finish || KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.load - b.load || a.order - b.order);
       const best = cands[0];
       const stay = cands.find(c => c.kind === 'same');

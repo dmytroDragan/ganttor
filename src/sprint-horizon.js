@@ -63,6 +63,17 @@
     return next;
   }
 
+  // Ids whose work or buffer runs past one sprint's end, counted on the planner's working days.
+  function endsPastSprint(assign, people, dates, sprintDays) {
+    const byId = {};
+    (people || []).forEach(p => { byId[p.id] = p; });
+    return Object.keys(assign || {}).filter(id => {
+      const a = assign[id];
+      const p = byId[a.personId];
+      return partEnds(a.start, a, blockDaySet(p && p.blocks, dates)).end > sprintDays + 1e-9;
+    });
+  }
+
   function ticketPts(tickets, id) {
     const t = tickets.find(x => x.id === id);
     return t ? t.pts : 0;
@@ -135,28 +146,31 @@
     return c;
   }
 
-  function placeInSprint(cursor, dur, blocked, busy, sprintStart, sprintEnd) {
+  // The start must fall inside [sprintStart, sprintEnd). The end may run to `limit` (sprintEnd unless sprints may be crossed).
+  function placeInSprint(cursor, dur, blocked, busy, sprintStart, sprintEnd, limit) {
+    const stop = limit == null ? sprintEnd : limit;
     cursor = Math.max(cursor, sprintStart);
-    cursor = skipBlocked(cursor, blocked, sprintEnd);
+    cursor = skipBlocked(cursor, blocked, stop);
     for (let guard = 0; guard < busy.length + 5; guard++) {
       let moved = false;
       for (const [s, e] of busy) {
         const end = spanEnd(cursor, dur, blocked);
         if (end <= s + 1e-9) break;
         if (e > cursor) {
-          cursor = skipBlocked(e, blocked, sprintEnd);
+          cursor = skipBlocked(e, blocked, stop);
           moved = true;
         }
       }
       if (moved) continue;
 
       let work = 0;
-      for (let i = cursor; i < sprintEnd && work < dur; i++) {
+      for (let i = cursor; i < stop && work < dur; i++) {
         if (!blocked || !blocked.has(i)) work++;
       }
       if (work < dur - 1e-9) return null;
+      if (stop !== sprintEnd && cursor >= sprintEnd) return null;
       const end = spanEnd(cursor, dur, blocked);
-      if (end > sprintEnd + 1e-9) return null;
+      if (end > stop + 1e-9) return null;
       return cursor;
     }
     return null;
@@ -233,6 +247,8 @@
 
     const bufferDays = wholeDays(opts.taskBufferDays);
     const epicTaxDays = wholeDays(opts.epicTaxDays);
+    // Crossing only means something with more than one sprint on the board.
+    const crossLimit = opts.crossSprint && maxSprints > 1 ? maxSprints * sprintDays : undefined;
     const taxDaysAt = (cursor) => {
       let bestEnd = -1;
       let epic;
@@ -279,7 +295,7 @@
         if (fit > sprintDays + 1e-9) {
           return { error: `${t.id} needs ${fit} days — a sprint is only ${sprintDays}.`, hint: 'Too long' };
         }
-        const next = placeInSprint(cursor, fit, blocked, busy, sprintStart, sprintEnd);
+        const next = placeInSprint(cursor, fit, blocked, busy, sprintStart, sprintEnd, crossLimit);
         if (next == null) { placed = null; break; }
         const taxNext = taxDaysAt(next);
         if (next > cursor + 1e-9 && taxNext !== taxDays) {
@@ -305,7 +321,7 @@
 
   const api = {
     MAX_SPRINTS, GANTT_DAY_PX, GRAPH_ZOOM,
-    sprintIndex, visibleSprintCount, stepLadder, stepDayPx, stepGraphZoom, sameEndStack, stripLaterSprints, planAssignment,
+    sprintIndex, visibleSprintCount, stepLadder, stepDayPx, stepGraphZoom, sameEndStack, stripLaterSprints, endsPastSprint, planAssignment,
     blockDaySet, blockedInSprint, effectiveCap, spanEnd,
     wholeDays, occupiedDays, partEnds, take
   };

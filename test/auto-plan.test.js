@@ -152,4 +152,24 @@ function switches(assign, tickets) {
   assert.strictEqual(r.planned[0], 'FEED', 'the gate tail places the feeder before a longer unrelated ticket, got ' + r.planned.join(','));
 }
 
+{
+  // epicRank orders whole epics first; without it the order is unchanged (ties by id).
+  const tk = [t('X1', 'X', 2), t('Y1', 'Y', 2)];
+  const plain = run(tk, {}, {});
+  assert.strictEqual(plain.planned[0], 'X1', 'without epicRank the id order decides');
+  const ranked = run(tk, {}, { epicRank: { Y: 0, X: 1 } });
+  assert.strictEqual(ranked.planned[0], 'Y1', 'epicRank puts epic Y first');
+}
+
+{
+  // The skip reason is the real one, not the wrong-role miss on the first teammate.
+  const tk = [t('B1', 'B', 2, [], ['backend'])];
+  const ppl = [
+    { id: 'fe', name: 'Maya O', roles: ['frontend'], cap: 20 },
+    { id: 'be', name: 'Liam P', roles: ['backend'], cap: 1 }
+  ];
+  const r = run(tk, {}, {}, ppl);
+  assert.deepStrictEqual(r.skipped, [{ id: 'B1', hint: 'Over capacity' }], 'the over-capacity teammate explains the skip');
+}
+
 console.log('ok — auto-plan');
