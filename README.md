@@ -4,17 +4,29 @@ Most sprint planning tools miss the link between dependencies and capacity — t
 
 Local sprint planner: drag tickets from a dependency graph onto teammates and watch capacity fill on a Gantt board.
 
-![ganttor: Checkout ready gate on the dependency graph, and the same gate as a line on the Gantt](assets/demo.png)
+![ganttor: an auto-planned sprint with the dependency graph on the left, the team Gantt on the right, and the plan's mode in the header](assets/demo.png)
 
 ## See it
 
-**Ready tickets** glow when their dependencies are already scheduled:
+**Auto-plan modes** — compare whole plans before anything changes. Each dot is a plan, up and right is always better, and every number is better or worse than Default (shown on a 16-ticket example):
 
-![Ready ticket highlight on the dependency graph](assets/ready-highlight.png)
+![Auto-plan: the dots move as the buffer changes, a click on a mode opens its card, and Apply fills the board](assets/auto-plan.gif)
 
-**Edit mode** — step story points (−/+) and two-click to add a dependency:
+The card shows what a mode gains and what it costs:
 
-![Graph edit mode with points steppers](assets/graph-edit.png)
+<img src="assets/auto-plan-card.png" width="560" alt="Spider card for Finish features sooner: green where it beats Default, red where it is worse">
+
+**Epic Gantt** — see the board by epic and feature instead of by teammate:
+
+![Epic Gantt with one bar per epic and per feature](assets/epic-gantt.png)
+
+**Drag and drop** — tickets glow when their dependencies are already scheduled. Drop one on a teammate and the next ones light up:
+
+![Dragging ready tickets from the dependency graph onto teammates](assets/drag-and-drop.gif)
+
+**Edit mode and priority** — step story points (−/+), raise or lower a priority, split a ticket, or fold its dependencies into a gate. A red arrow means urgent work waits on something less urgent:
+
+<img src="assets/graph-edit.png" width="560" alt="Graph edit mode with priority icons, points steppers and a red arrow through the Checkout ready gate">
 
 **Feature flags** — turn a slice off; those tickets leave the map and deps bridge across the gap:
 
@@ -34,7 +46,7 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 
 - **Drag-and-drop assign** — drop onto a teammate; start day respects capacity, gaps, deps, and roles  
 - **Block day ranges** — optional per-person calendar `blocks` in `team.json`; gray on the Gantt, work can straddle (like weekends), effective capacity shrinks for those days  
-- **Auto-plan** — one click schedules every remaining ticket onto the team (roles, capacity, deps respected). Ready tickets go by priority, then critical path. A gate counts in that path. Teammates stay on one epic unless switching finishes at least `gain` days earlier  
+- **Auto-plan** — opens a full-screen diagram that compares **Default** (Auto-plan with your `gain`) with three modes: **Urgent first**, **Finish features sooner** and **Fewest switches**. Each dot is one plan, both axes are selectable, and up and right is always better. Click a mode for its spider card: green is better than Default, red is worse. Gain, buffer, switch tax and Multi-sprint can be tried on the diagram, and the dots move as you change them. A plan that leaves tickets out moves to a grey **not all fits** strip. Nothing changes until **Apply**, which also applies those settings and is one ⌘Z step; **Cancel** changes nothing. Every mode schedules every remaining ticket onto the team (roles, capacity, deps respected). Ready tickets go by priority, then critical path. A gate counts in that path. Teammates stay on one epic unless switching finishes at least `gain` days earlier. The header then shows the applied **mode** with its settings: buffer, switch tax, and gain when the mode is Default. Changing one re-plans the board in that mode. Tickets placed by hand keep their teammate  
 - **Task buffer and switch tax.** Header day counts, both default 0. Buffer adds that many days after the estimate on every ticket. Switch tax adds that many days before the estimate when the previous ticket on that person is another epic. Neither counts as story points. Header edits last for the session. `sprint.schedule` in `tickets.json` stores the pair.
 - **Graph Edit** — step story points, add/remove deps (cycles blocked), **Split** (bubble on the selected ticket) breaks it into two smaller chained tickets, **Gate** (bubble on a selected ticket that already has deps) folds those deps into one gate, **+ New ticket** popup (epic, id, title, pts, roles, features, deps); plan refreshes after each change; new tickets are included in **Save tickets**
 - **Gate** — a named finish with no story points. The graph draws one bar under the tickets it waits on; the Gantt draws one dashed line on the day the last of them finishes, across every row. A ticket that depends on the gate cannot start earlier. The sample backlog has **Checkout ready**: CHK-104 waits on that gate instead of listing CHK-102 and PAY-201 itself.  
@@ -42,6 +54,7 @@ Local sprint planner: drag tickets from a dependency graph onto teammates and wa
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
 - **Epic priority** — each epic is highest, high, medium, low, or lowest, shown as a chevron (equals for medium) on the graph column and the Epic Gantt row. A ticket with no priority uses its epic. In **Edit**, the icon raises a ticket or an epic one step, and **−** lowers it. Raising also raises anything that ticket waits on. Lowering also lowers every ticket that waits on it. A gate has no rank, so that rank keeps going through the gate, including past a ticket that is already low enough. An edge that already breaks that rule is red. **Save tickets** writes `epics[].priority` and `tickets[].priority`. Auto-plan places a higher rank first.
 - **Epic Gantt** — **Team | Epic** in the Gantt header. Epic rows are one span from the first scheduled day of that epic to the last. Each feature is then its own row, collecting every scheduled ticket with that name from any epic; the bar color is the epic. A ticket with two features appears on both rows. Untagged tickets stay on the epic span. The gate line stays. Capacity, blocked days, and drop-to-assign stay on Team.  
+- **Cross sprints** (header, with Multi-sprint on) — a ticket may start in one sprint and end in the next. It must still start inside a sprint with enough points left, and its points count in that start sprint. Off by default; saved as `sprint.crossSprint` in `sprint-plan.json`.
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`
 - **Zoom** — **− / +** in the dependency graph header scales the whole map; with multi-sprint on, **− / +** in the Gantt header widens or narrows day columns
 
@@ -65,7 +78,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 
 1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch. With `--team` / `--tickets`, those files are used instead.  
 2. Drag a glowing (ready) ticket onto a teammate; click a Gantt bar to unassign.
-3. Click **Auto-plan** to schedule everything still unassigned; tune `gain ≥` (days) in the header to control how strongly teammates stay on one epic (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). `buffer` and `switch tax` are day counts beside gain. One ⌘Z undoes the whole run, and one ⌘Z also undoes a buffer or switch-tax change.
+3. Click **Auto-plan** to open the diagram. Try gain, buffer, switch tax or Multi-sprint, click a mode to read its card, then **Apply** or **Cancel**. Teammates stay on one epic unless switching finishes at least `gain` days earlier (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). `buffer` and `switch tax` are day counts in the header. One ⌘Z undoes the whole run, and one ⌘Z also undoes a buffer or switch-tax change.
 4. Use **Features** checkboxes to hide a slice (e.g. turn off `3ds`); deps bridge across hidden tickets.  
 5. Turn on **Edit** to change estimates or dependencies, or **+ New ticket** for a new backlog row (saved with **Save tickets**).  
 6. Toggle **Multi-sprint** when work won’t fit in one sprint.  
@@ -91,8 +104,8 @@ Reload reads from disk. **Save tickets** / **Save plan** trigger browser downloa
 - On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored).  
 - Rows that don’t match a ticket or person are skipped; assignments are **repacked** so capacity and deps stay consistent.  
 - **Save tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off, plus `gates` when the backlog has any. Plan totals still omit hidden tickets and use bridged deps.  
-- Auto-plan gain comes from `sprint.autoPlan.switchGainDays` in `tickets.json` (default `2`). Header edits apply for the session only and are not saved to `sprint-plan.json`; Save tickets keeps the JSON `sprint.autoPlan`.
-- Task buffer and switch tax come from `sprint.schedule` in `tickets.json` (`taskBufferDays`, `epicTaxDays`, each default `0`). Header edits apply for the session only and are not written back onto the loaded sprint. Save tickets keeps the JSON `sprint.schedule`. Changing either day count repacks the board. A ticket that no longer fits leaves the board.
+- Auto-plan gain comes from `sprint.autoPlan.switchGainDays` in `tickets.json` (default `2`). Change it on the Auto-plan diagram, or in the header while the mode is Default; it affects only Default and lasts for the session. The other modes use a fixed gain (`2`, `0`, `99`). Save tickets keeps the JSON `sprint.autoPlan`.
+- Task buffer and switch tax come from `sprint.schedule` in `tickets.json` (`taskBufferDays`, `epicTaxDays`, each default `0`). Header edits apply for the session only and are not written back onto the loaded sprint. Save tickets keeps the JSON `sprint.schedule`. On an auto-planned board, changing either day count re-plans it in the shown mode. Otherwise it repacks the board, and a ticket that no longer fits leaves it. The mode name is not saved in `sprint-plan.json`, so a loaded plan starts with none.
 - Put a downloaded `sprint-plan.json` next to the HTML to auto-load on startup, or use **Load plan**.
 - The header shows `Plan: <file name>` for the last loaded plan (auto-loaded or via **Load plan**), so you can tell several saved plans apart.
 
