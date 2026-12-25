@@ -1,6 +1,6 @@
 # Gain
 
-Gain is the only knob of **Auto-plan**. It decides when a teammate who is already working on an epic should be passed over for a teammate who can finish the ticket sooner. It only affects Auto-plan. Manual drag-and-drop ignores it.
+Gain is the knob of Auto-plan's **Default** mode. The other modes use a fixed gain: Urgent first `2`, Finish features sooner `0`, Fewest switches `99`. It decides when a teammate who is already working on an epic should be passed over for a teammate who can finish the ticket sooner. It only affects Auto-plan. Manual drag-and-drop ignores it.
 
 Source: `src/auto-plan.js` (`DEFAULTS`, `place()`). Design: [auto-plan design](superpowers/specs/2026-10-12-auto-plan-design.md).
 
@@ -8,9 +8,9 @@ The load-balance knob (header `skew >`) was removed in v0.11.0. Over-capacity is
 
 ## The knob
 
-| Knob | Header input | `tickets.json` key | Default | Switch when |
+| Knob | Input | `tickets.json` key | Default | Switch when |
 |------|--------------|--------------------|---------|-------------|
-| Gain | `gain ≥ [2] d` | `sprint.autoPlan.switchGainDays` | `2` days | the sticky teammate would finish at least this many days later than the best candidate (`≥`) |
+| Gain | **Default gain** on the Auto-plan diagram | `sprint.autoPlan.switchGainDays` | `2` days | the sticky teammate would finish at least this many days later than the best candidate (`≥`) |
 
 Gain is a non-negative number. "Sticky" means a teammate whose latest-ending ticket is on the same epic as the ticket being placed.
 
@@ -64,12 +64,11 @@ With gain `0`, Ann still gets `Y1`. Ben cannot take a frontend ticket, so Ann is
 
 - `src/auto-plan.js` default: gain `2`.
 - `data/tickets.json` may set `sprint.autoPlan.switchGainDays`. A missing key falls back to `2`.
-- The header input overrides the value for the session only. It is not written to `sprint-plan.json`. Save tickets keeps `sprint.autoPlan` from the JSON.
-- Empty, non-numeric, or negative input is stored as `0`. Clearing the gain box means "pure earliest finish", not the default `2`.
+- The Auto-plan diagram starts from that value. **Apply** keeps a changed gain for the session; **Cancel** drops it. While the board's mode is Default, the header has the same gain field, and changing it re-plans the board. Save tickets keeps `sprint.autoPlan` from the JSON.
 
 ## Tests
 
-`test/auto-plan.test.js` covers stickiness, gain, and the rule that existing assignments are untouched. Run it with `npm test`.
+`test/auto-plan.test.js` covers stickiness, gain, and the rule that existing assignments are untouched. `test/plan-modes.test.js` covers the modes and their constraints, and `test/plan-diagram.test.js` the comparison shown on the diagram. Run them with `npm test`.
 
 ## See also
 

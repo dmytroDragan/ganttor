@@ -45,8 +45,16 @@ A ticket with missing or empty `features`; always present in every projection.
 _Avoid_: Global ticket, default feature
 
 **Auto-plan**:
-A one-click pass that schedules every remaining visible ticket onto the team through the same gate as a manual drop. Never moves existing assignments.
+A one-click pass that schedules every remaining visible ticket onto the team through the same gate as a manual drop. Opens a diagram of the compared plans first; nothing changes until Apply. Never moves an assignment made by hand or loaded from a file. Tickets an earlier Auto-plan placed are planned again, except those a hand-placed ticket waits for.
 _Avoid_: Auto-assign, optimizer, solver (implementation jargon)
+
+**Mode**:
+One way Auto-plan chooses a plan: **Default**, **Urgent first**, **Finish features sooner**, or **Fewest switches**. Default is a single run with the user's gain. Each other mode tries several epic orders at its own fixed gain, compares measured facts in a fixed order with no weights, and keeps Default's plan when nothing beats it. No mode changes a team rule. The header names the mode the board was last planned with; changing gain (Default only), buffer or switch tax there re-plans in that mode.
+_Avoid_: Strategy, profile, objective
+
+**Sprint crossing**:
+A team setting, off by default, that works only with Multi-sprint on. A ticket may end in the next sprint if it starts inside a sprint with enough points left. A ticket longer than one sprint is still rejected.
+_Avoid_: Spill, overflow
 
 **Epic switch**:
 A teammate's most recently ending scheduled ticket belongs to a different epic than the ticket being placed. Auto-plan avoids these unless the gain threshold overrides.
