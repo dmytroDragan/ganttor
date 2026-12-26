@@ -1,0 +1,5 @@
+Edit on, nothing selected: ticket cards expose img "PAY-202, High"; no "Lower PAY-202" button.
+Select PAY-202: buttons "Lower PAY-202", "PAY-202, High — raise", then Split and Gate above the card.
+Click raise: toast "PAY-202 → Highest · PAY-201 raised"; selection kept.
+Click lower: toast "PAY-202 → High"; selection kept.
+Screenshot: lowered.png

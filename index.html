@@ -304,16 +304,13 @@
               <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px">
                 <span style="display:flex;align-items:center;gap:3px;min-width:0">
                     <sc-if value="{{ n.showPriority }}" hint-placeholder-val="{{ false }}">
-                    <sc-if value="{{ n.showPriStep }}" hint-placeholder-val="{{ false }}">
-                      <button type="button" onClick="{{ n.onPriorityDown }}" title="Lower" aria-label="{{ n.priDownLabel }}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border-radius:4px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:{{ n.priDownColor }};cursor:{{ n.priDownCursor }}">−</button>
-                    </sc-if>
-                    <button type="button" onClick="{{ n.onPriority }}" title="{{ n.priLabel }}" aria-label="{{ n.priLabel }}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border:0;border-radius:3px;background:transparent;cursor:{{ n.priCursor }};pointer-events:{{ n.priEvents }}">
+                    <span role="img" aria-label="{{ n.priLabel }}" style="flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:14px;height:14px">
                       <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
                         <sc-for list="{{ n.priPaths }}" as="m" hint-placeholder-count="1">
                           <path d="{{ m.d }}" fill="none" stroke="{{ m.color }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
                         </sc-for>
                       </svg>
-                    </button>
+                    </span>
                   </sc-if>
                   <span style="font-family:'JetBrains Mono',monospace;font-size:{{ n.keyFont }}px;font-weight:600;letter-spacing:.02em;white-space:nowrap;color:{{ n.ink }}">{{ n.label }}</span>
                 </span>
@@ -357,11 +354,23 @@
             </div>
           </sc-for>
 
-          <sc-if value="{{ showSplitTicket }}" hint-placeholder-val="{{ false }}">
-            <span onClick="{{ onSplitTicket }}" style="position:absolute;left:{{ splitLeft }}px;top:{{ splitTop }}px;transform:translate(-50%,-100%);z-index:4;padding:2px 7px;border-radius:5px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#514C43;cursor:pointer;white-space:nowrap">Split</span>
-          </sc-if>
-          <sc-if value="{{ showGateBtn }}" hint-placeholder-val="{{ false }}">
-            <span onClick="{{ onMakeGate }}" style="position:absolute;left:{{ gateLeft }}px;top:{{ splitTop }}px;transform:translate(-50%,-100%);z-index:4;padding:2px 7px;border-radius:5px;border:1px solid #2A2721;background:#2A2721;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#FBFAF8;cursor:pointer;white-space:nowrap">Gate</span>
+          <sc-if value="{{ showNodeActions }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;left:{{ actionsLeft }}px;top:{{ actionsTop }}px;transform:translate(-50%,-100%);z-index:4;display:flex;align-items:stretch;gap:4px;white-space:nowrap">
+              <span style="display:flex;align-items:center;gap:2px;padding:0 2px;border-radius:5px;border:1px solid #E4DFD5;background:#FFF">
+                <button type="button" onClick="{{ sel.onPriorityDown }}" title="Lower" aria-label="{{ sel.priDownLabel }}" style="display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border:0;border-radius:4px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:{{ sel.priDownColor }};cursor:{{ sel.priDownCursor }}">−</button>
+                <button type="button" onClick="{{ sel.onPriority }}" title="{{ sel.priRaiseLabel }}" aria-label="{{ sel.priRaiseLabel }}" style="display:flex;align-items:center;justify-content:center;width:14px;height:14px;padding:0;border:0;border-radius:3px;background:transparent;cursor:{{ sel.priCursor }}">
+                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+                    <sc-for list="{{ sel.priPaths }}" as="m" hint-placeholder-count="1">
+                      <path d="{{ m.d }}" fill="none" stroke="{{ m.color }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </sc-for>
+                  </svg>
+                </button>
+              </span>
+              <span onClick="{{ onSplitTicket }}" style="padding:2px 7px;border-radius:5px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#514C43;cursor:pointer">Split</span>
+              <sc-if value="{{ showGateBtn }}" hint-placeholder-val="{{ false }}">
+                <span onClick="{{ onMakeGate }}" style="padding:2px 7px;border-radius:5px;border:1px solid #2A2721;background:#2A2721;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#FBFAF8;cursor:pointer">Gate</span>
+              </sc-if>
+            </div>
           </sc-if>
 
           </div>
@@ -2405,10 +2414,9 @@ class Component extends DCLogic {
         keyFont: r.w >= 70 ? 10 : 8.5,
         showPriority: true,
         priPaths: priLevel.paths,
-        priLabel: editing && !atPriTop ? `${t.id}, ${priLevel.label} — raise` : `${t.id}, ${priLevel.label}`,
-        priCursor: editing && !atPriTop ? 'pointer' : 'default',
-        priEvents: editing ? 'auto' : 'none',
-        showPriStep: editing,
+        priLabel: `${t.id}, ${priLevel.label}`,
+        priRaiseLabel: atPriTop ? `${t.id}, ${priLevel.label}` : `${t.id}, ${priLevel.label} — raise`,
+        priCursor: atPriTop ? 'default' : 'pointer',
         priDownLabel: `Lower ${t.id}`,
         priDownColor: priLevel.id === 'lowest' ? '#BDB6A9' : '#514C43',
         priDownCursor: priLevel.id === 'lowest' ? 'default' : 'pointer',
@@ -2939,11 +2947,11 @@ class Component extends DCLogic {
       onCreatePts: this.onCreatePts,
       onGraphBgClick: this.onGraphBgClick,
       gateMarks,
-      showSplitTicket: !!selectedTicket,
+      showNodeActions: !!selectedTicket,
+      sel: selectedTicket || {},
       showGateBtn: !!(selectedTicket && ((this.sourceTicket(selectedTicket.id) || {}).deps || []).length),
-      splitLeft: selectedTicket ? selectedTicket.x + selectedTicket.w / 2 - 28 : 0,
-      gateLeft: selectedTicket ? selectedTicket.x + selectedTicket.w / 2 + 28 : 0,
-      splitTop: selectedTicket ? selectedTicket.y - 4 : 0,
+      actionsLeft: selectedTicket ? selectedTicket.x + selectedTicket.w / 2 : 0,
+      actionsTop: selectedTicket ? selectedTicket.y - 4 : 0,
       onSplitTicket: (e) => {
         if (e) { e.stopPropagation(); e.preventDefault(); }
         this.splitSelected();
