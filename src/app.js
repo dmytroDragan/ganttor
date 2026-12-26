@@ -827,6 +827,15 @@
 
     toggleConstraints = () => { this.setState(s => ({ constraintsOpen: !s.constraintsOpen })); };
     resetConstraints = () => { this.setState({ constraints: Constraints.normalize() }); };
+    setAllConstraints(on) {
+      this.setState(s => {
+        const next = {};
+        Object.keys(s.constraints).forEach(k => { next[k] = Object.assign({}, s.constraints[k], { on }); });
+        return { constraints: next };
+      });
+    }
+    allConstraints = () => this.setAllConstraints(true);
+    noConstraints = () => this.setAllConstraints(false);
     setConstraint(kind, patch) {
       this.setState(s => ({
         constraints: Object.assign({}, s.constraints, { [kind]: Object.assign({}, s.constraints[kind], patch) })

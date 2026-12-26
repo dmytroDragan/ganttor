@@ -195,7 +195,7 @@
 
   // Component methods the template binds directly.
   const ACTIONS = [
-    'undo', 'redo', 'clearAll', 'addPerson', 'autoPlan', 'toggleConstraints', 'resetConstraints', 'openFile', 'saveProject',
+    'undo', 'redo', 'clearAll', 'addPerson', 'autoPlan', 'toggleConstraints', 'resetConstraints', 'allConstraints', 'noConstraints', 'openFile', 'saveProject',
     'savePlan', 'downloadTickets', 'dismissToast', 'toggleGuide', 'toggleGraphEdit', 'toggleTeamEdit', 'toggleBlockEdit', 'openCreateTicket', 'closeCreateTicket',
     'stopCreateTicketBubble', 'submitCreateTicket', 'closeCreatePerson', 'submitCreatePerson', 'onCreatePersonName',
     'onCreateEpic', 'onCreateId', 'onCreateTitle', 'onCreatePts', 'onGraphBgClick', 'onSplitPointerDown',

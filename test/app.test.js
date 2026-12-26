@@ -309,3 +309,14 @@ test('By epic and the next Guide step leave Edit team', async () => {
   a.app.openStep(3);
   assert.strictEqual(a.vals().teamEdit, false);
 });
+
+test('Constraints All, None, and Defaults toggle every check', async () => {
+  const a = await openApp();
+  a.vals().noConstraints();
+  assert.ok(Object.values(a.app.state.constraints).every(c => !c.on));
+  assert.strictEqual(a.vals().constraintCount, '0');
+  a.vals().allConstraints();
+  assert.ok(Object.values(a.app.state.constraints).every(c => c.on));
+  a.vals().resetConstraints();
+  assert.deepStrictEqual(a.app.state.constraints, globalThis.Constraints.normalize());
+});
