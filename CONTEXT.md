@@ -49,7 +49,7 @@ A one-click pass that schedules every remaining visible ticket onto the team thr
 _Avoid_: Auto-assign, optimizer, solver (implementation jargon)
 
 **Mode**:
-One way Auto-plan chooses a plan: **Default**, **Urgent first**, **Finish features sooner**, or **Fewest switches**. Default is a single run with the user's gain. Each other mode tries several epic orders at its own fixed gain, compares measured facts in a fixed order with no weights, and keeps Default's plan when nothing beats it. No mode changes a team rule. The header names the mode the board was last planned with; changing gain (Default only), buffer or switch tax there re-plans in that mode.
+One way Auto-plan chooses a plan: **Default**, **Urgent first**, **Finish features sooner**, or **Fewest switches**. Default is a single run with the user's gain. Each other mode tries several epic orders at its own fixed gain, compares measured facts in a fixed order with no weights, and keeps Default's plan when nothing beats it. No mode changes a team rule. **Plan settings** names the mode the board was last planned with; changing gain (Default only), buffer or switch tax there re-plans in that mode.
 _Avoid_: Strategy, profile, objective
 
 **Constraint**:
@@ -65,11 +65,11 @@ A teammate's most recently ending scheduled ticket belongs to a different epic t
 _Avoid_: Context switch (unless describing the goal)
 
 **Task buffer**:
-Extra working days after the estimate on every ticket. The header value is a number of days, the same for every ticket. The default is 0. These days are not story points. The buffer may run past the sprint end, and it still blocks that person and dependent tickets.
+Extra working days after the estimate on every ticket. The value in **Plan settings** is a number of days, the same for every ticket. The default is 0. These days are not story points. The buffer may run past the sprint end, and it still blocks that person and dependent tickets.
 _Avoid_: Padding, slack, story points
 
 **Switch tax**:
-Extra working days before the estimate when the ticket just before this placement on the same person belongs to another epic. The first ticket on a person pays none. The same epic pays none. The header value is a number of days. The default is 0. These days are not story points. The tax plus the estimate must fit in the sprint.
+Extra working days before the estimate when the ticket just before this placement on the same person belongs to another epic. The first ticket on a person pays none. The same epic pays none. The value in **Plan settings** is a number of days. The default is 0. These days are not story points. The tax plus the estimate must fit in the sprint.
 _Avoid_: Context switch
 
 **Block**:

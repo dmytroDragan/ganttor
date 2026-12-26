@@ -9,7 +9,7 @@ Feature flags hide tickets whose every feature is off. Untagged tickets stay. A 
 
 ## How to get to it (user POV)
 
-- Use the `payments` checkbox in the graph toolbar. It starts checked.
+- Open `Features ▾` above the ticket map and use the `payments` checkbox. It starts checked.
 - `3ds` and `upsell` are the other boxes. This recipe uses only `payments`.
 
 ## Driving it with the Cursor browser

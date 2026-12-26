@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ganttor</title>
+<link rel="icon" type="image/svg+xml" href="./assets/logo.svg" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="./assets/logo-dark.svg" media="(prefers-color-scheme: dark)">
 <script src="./support.js"></script>
 <script src="./src/unassign-recalc.js"></script>
 <script src="./src/graph-edit.js"></script>
@@ -19,6 +21,8 @@
 <script src="./src/plan-diagram.js"></script>
 <script src="./src/role-load.js"></script>
 <script src="./src/constraints.js"></script>
+<script src="./src/project-file.js"></script>
+<script src="./src/unplanned.js"></script>
 </head>
 <body>
 <x-dc>
@@ -77,6 +81,66 @@
   .cx-badge.alert { border-color:var(--alert); background:var(--alert-bg); color:var(--alert-ink); }
   .cx-gap { position:absolute; height:8px; border:1.5px solid var(--warn); border-top:0; background:repeating-linear-gradient(135deg, var(--warn-bg) 0 4px, transparent 4px 8px); }
   .cx-gap span { position:absolute; left:2px; bottom:9px; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:600; white-space:nowrap; color:var(--warn-ink); }
+  .bar { position:relative; z-index:20; flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; min-height:52px; padding:9px 16px; border-bottom:1px solid #EBE7DF; background:#fff; font-size:13px; }
+  .bar-gap { flex:1 1 0; }
+  .btn { height:32px; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; margin:0; padding:0 11px; border:1px solid #E4DFD5; border-radius:8px; background:#fff; font-family:inherit; font-size:13px; font-weight:500; line-height:1; color:#3A362F; white-space:nowrap; cursor:pointer; }
+  .btn:hover { background:#F7F4EE; }
+  .btn:disabled { color:#A29C90; background:#fff; cursor:default; }
+  .btn[aria-pressed="true"], .btn[aria-expanded="true"], .btn.main { border-color:#2A2721; background:#2A2721; color:#FBFAF8; }
+  .btn.main { font-weight:600; }
+  .btn.main:hover, .btn[aria-pressed="true"]:hover, .btn[aria-expanded="true"]:hover { background:#413C33; }
+  .btn.wide { width:100%; justify-content:center; margin:4px 0; }
+  .btn.item { width:100%; justify-content:space-between; border-color:transparent; }
+  .btn.doc { border-color:transparent; font-size:14px; font-weight:600; }
+  .btn:focus-visible, .step:focus-visible, .rule input:focus-visible { outline:2px solid oklch(0.52 0.12 255); outline-offset:1px; }
+  .btn .n { padding:2px 6px; border-radius:6px; background:var(--warn-bg); color:var(--warn-ink); }
+  .btn kbd { font-family:'JetBrains Mono',monospace; font-size:11px; color:#6B655A; }
+  .seg { display:inline-flex; flex:0 0 auto; padding:2px; border-radius:9px; background:#F0ECE4; }
+  .seg button { height:28px; padding:0 10px; border:0; border-radius:7px; background:transparent; font-family:inherit; font-size:13px; font-weight:500; color:#514C43; white-space:nowrap; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:#fff; color:#1B1A17; box-shadow:0 1px 2px rgba(40,34,22,.16); }
+  .seg button:focus-visible { outline:2px solid oklch(0.52 0.12 255); }
+  .pop { position:relative; flex:0 0 auto; }
+  .pop-card { position:absolute; z-index:5; top:38px; left:0; width:360px; max-width:92vw; padding:12px; border:1px solid #DCD6C8; border-radius:12px; background:#fff; box-shadow:0 18px 48px rgba(40,34,22,.2); font-size:13px; }
+  .pop-card.right { left:auto; right:0; }
+  .pop-card hr { margin:6px 0; border:0; border-top:1px solid #EBE7DF; }
+  .hint { padding:4px 0 6px; font-size:11.5px; line-height:1.4; color:#6B655A; }
+  .pane { flex:0 0 auto; display:flex; align-items:center; gap:6px; min-height:40px; padding:5px 12px 5px 16px; border-bottom:1px solid #EBE7DF; background:#FBFAF8; font-size:12.5px; }
+  .pane b { margin-right:6px; }
+  .pane .btn { height:28px; font-size:12.5px; }
+  .pane .seg button { height:24px; font-size:12.5px; }
+  .rule { display:flex; align-items:center; gap:10px; min-height:34px; padding:4px 0; }
+  .rule > span:first-child, .rule input + span { flex:1 1 auto; }
+  .rule small { display:block; font-size:11.5px; line-height:1.35; color:#6B655A; }
+  .rule input[type=checkbox] { margin:0; accent-color:#2A2721; }
+  .rule input[type=number] { width:54px; height:28px; padding:0 5px; border:1px solid #D8D2C6; border-radius:7px; font-family:inherit; font-size:13px; text-align:right; }
+  .rule.off { opacity:.6; }
+  .load { display:flex; align-items:center; gap:10px; padding:5px 0; }
+  .load > span:first-child { width:64px; }
+  .load-bar { flex:1 1 auto; height:7px; border-radius:99px; background:#F0ECE4; overflow:hidden; }
+  .load-bar div { height:100%; border-radius:99px; }
+  .load small { font-size:12px; color:#6B655A; text-align:right; }
+  .leg { display:flex; align-items:center; gap:9px; padding:3px 0; font-size:12.5px; }
+  .leg i { flex:0 0 26px; border-top:2px solid #A29C90; }
+  .leg i.dash { border-top-style:dashed; }
+  .leg i.alert { border-color:oklch(0.55 0.17 27); }
+  .leg i.glow { box-sizing:border-box; height:14px; border:1.5px solid oklch(0.72 0.12 255); border-radius:4px; box-shadow:0 0 8px oklch(0.65 0.12 255 / .5); }
+  .side { flex:0 0 auto; box-sizing:border-box; overflow:auto; border-right:1px solid #EBE7DF; font-size:13px; line-height:1.35; }
+  .side h4 { margin:14px 0 6px; font-size:12.5px; font-weight:700; }
+  .tray { width:232px; padding:0 12px 24px; background:#FBFAF8; }
+  .tk { padding:8px 10px; margin-bottom:7px; border-radius:10px; font-size:12px; cursor:grab; }
+  .tk-top { display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; }
+  .tk small { font-size:11px; color:#6B655A; }
+  .guide { width:320px; padding:4px 14px 40px; background:#fff; }
+  .guide section + section { border-top:1px solid #EBE7DF; }
+  .guide p { margin:0 0 10px; color:#514C43; }
+  .guide .seg button { padding:0 8px; font-size:12px; }
+  .step { display:flex; align-items:center; gap:10px; width:100%; height:46px; padding:0 4px; border:0; background:transparent; font-family:inherit; font-size:13.5px; font-weight:600; color:#1B1A17; cursor:pointer; }
+  .step i { flex:0 0 22px; height:22px; display:grid; place-items:center; border-radius:50%; background:#F0ECE4; font-style:normal; font-size:12px; }
+  .step[aria-expanded="true"] i { background:#2A2721; color:#FBFAF8; }
+  .step small { margin-left:auto; font-size:12px; font-weight:400; color:#6B655A; }
+  .step-body { padding:2px 4px 16px; }
+  .find { padding:8px 10px; margin-bottom:6px; border-radius:8px; background:var(--warn-bg); color:var(--warn-ink); font-size:12.5px; }
+  .find.alert { background:var(--alert-bg); color:var(--alert-ink); }
   @keyframes barIn { from { opacity:0; transform: scaleX(.55) translateY(6px); } to { opacity:1; transform: scaleX(1) translateY(0); } }
   @keyframes toastIn { from { opacity:0; transform: translate(-50%, 14px) scale(.96); } to { opacity:1; transform: translate(-50%, 0) scale(1); } }
   @keyframes shakeRow { 10%,90%{transform:translateX(-2px)} 30%,70%{transform:translateX(4px)} 50%{transform:translateX(-4px)} 100%{transform:translateX(0)} }
@@ -87,182 +151,185 @@
 
 <div style="height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;background:#FBFAF8;color:#1B1A17;overflow:hidden">
 
-  <header style="flex:0 0 auto;display:flex;flex-direction:column;background:#FFFFFF;border-bottom:1px solid #EBE7DF">
-  <div style="display:flex;align-items:center;gap:22px;padding:12px 24px 10px;min-width:0">
-    <div style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:#1B1A17;flex:0 0 auto">ganttor</div>
-    <div style="width:1px;align-self:stretch;background:#EBE7DF;flex:0 0 auto"></div>
-    <div style="display:flex;flex-direction:column;gap:2px">
-      <div style="font-size:15px;font-weight:600;letter-spacing:-0.01em">{{ sprintName }}</div>
-      <sc-if value="{{ showPlanFile }}" hint-placeholder-val="{{ false }}">
-        <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#514C43">Plan: {{ planFile }}</div>
-      </sc-if>
-      <div style="font-size:11.5px;color:#8A857B">{{ sprintSub }}</div>
-    </div>
-
-    <div style="display:flex;align-items:center;gap:18px;margin-left:8px;flex-wrap:wrap;min-width:0">
-      <sc-if value="{{ showTeamLoad }}" hint-placeholder-val="{{ true }}">
-        <div style="display:flex;align-items:center;gap:22px">
-          <div style="display:flex;flex-direction:column;gap:5px">
-            <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#A29C90">Planned</div>
-            <div style="display:flex;align-items:baseline;gap:5px">
-              <span style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600">{{ plannedPts }}</span>
-              <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8A857B">/ {{ totalPts }} pts</span>
-            </div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:5px">
-            <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#A29C90">Team capacity</div>
-            <div style="display:flex;align-items:baseline;gap:5px">
-              <span style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600">{{ usedPts }}</span>
-              <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8A857B">/ {{ teamCap }} pts</span>
-            </div>
-          </div>
-          <div style="width:180px;display:flex;flex-direction:column;gap:7px">
-            <div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#A29C90">Fill</div>
-            <div style="position:relative;height:8px;border-radius:99px;background:#F0ECE4;overflow:hidden">
-              <div style="position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .45s cubic-bezier(.2,.9,.3,1);width:{{ fillPct }}%;background:{{ fillColor }}"></div>
-            </div>
-          </div>
+  <header class="bar">
+    <div style="display:flex;align-items:center;gap:7px;font-size:18px;font-weight:700;letter-spacing:-0.03em"><img src="./assets/logo.svg" alt="" width="24" height="24" style="display:block">ganttor</div>
+    <div class="pop">
+      <button class="btn doc" onClick="{{ menuFile }}" aria-expanded="{{ fileOpen }}" title="Open, save and export">{{ sprintName }} ▾</button>
+      <sc-if value="{{ showFile }}" hint-placeholder-val="{{ false }}">
+        <div class="pop-card">
+          <div class="hint">{{ sprintSub }}<sc-if value="{{ showPlanFile }}" hint-placeholder-val="{{ false }}"><br>Plan: {{ planFile }}</sc-if></div><hr>
+          <button class="btn item" onClick="{{ openFile }}">Open…</button>
+          <button class="btn item" onClick="{{ saveProject }}">Save <kbd>⌘S</kbd></button>
+          <div class="hint">One file holds the tickets, the team and the plan. Open also takes separate tickets, team and plan files.</div><hr>
+          <button class="btn item" onClick="{{ downloadTickets }}">Export only the tickets</button>
+          <button class="btn item" onClick="{{ savePlan }}">Export only the plan</button><hr>
+          <button class="btn item" onClick="{{ clearAll }}">Take every ticket off the timeline</button>
         </div>
       </sc-if>
-      <sc-if value="{{ showRoleLoads }}" hint-placeholder-val="{{ false }}">
-        <sc-for list="{{ roleLoads }}" as="rl" hint-placeholder-count="2">
-          <div style="display:flex;align-items:center;gap:14px;padding:4px 10px 4px 0;border-right:1px solid #EBE7DF">
-            <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#8A857B;min-width:4.5em">{{ rl.id }}</div>
-            <div style="display:flex;flex-direction:column;gap:3px">
-              <div style="font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#A29C90">Planned</div>
-              <div style="display:flex;align-items:baseline;gap:4px">
-                <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600">{{ rl.planned }}</span>
-                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#8A857B">/ {{ rl.demand }} pts</span>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:3px">
-              <div style="font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#A29C90">Capacity</div>
-              <div style="display:flex;align-items:baseline;gap:4px">
-                <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600">{{ rl.planned }}</span>
-                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#8A857B">/ {{ rl.capacity }} pts</span>
-              </div>
-            </div>
-            <div style="width:88px;display:flex;flex-direction:column;gap:5px">
-              <div style="font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#A29C90">Fill</div>
-              <div style="position:relative;height:7px;border-radius:99px;background:#F0ECE4;overflow:hidden">
-                <div style="position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .45s cubic-bezier(.2,.9,.3,1);width:{{ rl.fillPct }}%;background:{{ rl.fillColor }}"></div>
-              </div>
-            </div>
-          </div>
-        </sc-for>
+    </div>
+    <span style="font-size:12px;color:{{ savedInk }};white-space:nowrap">{{ savedNote }}</span>
+    <span class="bar-gap"></span>
+    <span class="seg" role="group" aria-label="View">
+      <button type="button" onClick="{{ viewMap }}" aria-pressed="{{ mapPressed }}">Map</button>
+      <button type="button" onClick="{{ viewSplit }}" aria-pressed="{{ splitPressed }}">Both</button>
+      <button type="button" onClick="{{ viewPlan }}" aria-pressed="{{ planPressed }}">Timeline</button>
+    </span>
+    <span class="bar-gap"></span>
+    <button class="btn" onClick="{{ undo }}" disabled="{{ noUndo }}" title="Undo (⌘Z)">↺ Undo</button>
+    <button class="btn" onClick="{{ redo }}" disabled="{{ noRedo }}" title="Redo (⇧⌘Z)">↻ Redo</button>
+    <div class="pop">
+      <button class="btn" onClick="{{ menuLoad }}" aria-expanded="{{ loadOpen }}" title="Points planned and room left, per role">{{ plannedLabel }} ▾</button>
+      <sc-if value="{{ showLoad }}" hint-placeholder-val="{{ false }}">
+        <div class="pop-card right">
+            <sc-for list="{{ loads }}" as="l" hint-placeholder-count="3">
+              <div class="load"><span>{{ l.id }}</span><div class="load-bar"><div style="width:{{ l.fillPct }}%;background:{{ l.fillColor }}"></div></div><small>{{ l.planned }} of {{ l.demand }} pts planned<br>room for {{ l.capacity }}</small></div>
+            </sc-for>
+        </div>
       </sc-if>
     </div>
-
-    </div>
-    <div class="cmd">
-      <div class="cmd-group">
-        <button onClick="{{ toggleMultiSprint }}" title="{{ multiTitle }}" style="border-color:{{ multiBorder }};background:{{ multiBg }};color:{{ multiInk }};font-weight:600" style-hover="background:{{ multiHover }}">
-          <span style="position:relative;width:22px;height:12px;border-radius:99px;background:{{ multiKnobTrack }};flex:0 0 auto">
-            <span style="position:absolute;top:1px;left:{{ multiKnobLeft }};width:10px;height:10px;border-radius:50%;background:{{ multiKnob }};transition:left .15s"></span>
-          </span>
-          Multi-sprint
-        </button>
-        <button onClick="{{ toggleCrossSprint }}" title="Let a ticket start in one sprint and finish in the next. Works only with Multi-sprint on. Off by default; the plan file keeps the setting." style="border-color:{{ crossBorder }};background:{{ crossBg }};color:{{ crossInk }};font-weight:600" style-hover="background:{{ crossHover }}">
-          Cross sprints {{ crossLabel }}
-        </button>
-        <button onClick="{{ undo }}" title="Undo (⌘Z)" style="color:{{ undoColor }}" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-          <span class="ico">↺</span> Undo
-        </button>
-        <button onClick="{{ redo }}" title="Redo (⇧⌘Z)" style="color:{{ redoColor }}" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-          <span class="ico">↻</span> Redo
-        </button>
-      </div>
-      <div class="cmd-group">
-        <button onClick="{{ autoPlan }}" title="Compare the Auto-plan modes on one diagram. Nothing changes until Apply." style-hover="background:#F7F4EE;border-color:#D8D2C6">
-          <span class="ico">▶</span> Auto-plan
-        </button>
-        <span class="field" title="{{ modeTitle }}">mode <b style="color:{{ modeInk }}">{{ modeName }}</b></span>
-        <sc-if value="{{ showGain }}" hint-placeholder-val="{{ false }}">
-          <label class="field" title="Switch a teammate to another epic when it finishes at least this many days earlier. Changing it re-plans the board.">
-            gain ≥ <input type="number" min="0" step="0.5" value="{{ gainDays }}" onChange="{{ onGainDays }}"> d
-          </label>
+    <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
+      <button class="btn" onClick="{{ toggleConstraints }}" aria-expanded="{{ constraintsExpanded }}" title="What makes the map or the plan hard to deliver">Constraints <span class="n">{{ constraintCount }}</span></button>
+      <div class="pop">
+        <button class="btn" onClick="{{ menuRules }}" aria-expanded="{{ rulesOpen }}">Plan settings ▾</button>
+        <sc-if value="{{ showRules }}" hint-placeholder-val="{{ false }}">
+          <div class="pop-card right">
+            <div class="hint" title="{{ modeTitle }}">Planned with: <b style="color:{{ modeInk }}">{{ modeName }}</b></div>
+            <sc-for list="{{ planRules }}" as="p" hint-placeholder-count="5">
+              <label class="{{ p.cls }}">
+                <sc-if value="{{ p.isCheck }}" hint-placeholder-val="{{ false }}"><input type="checkbox" checked="{{ p.on }}" disabled="{{ p.off }}" onChange="{{ p.onChange }}"></sc-if>
+                <span>{{ p.label }}<sc-if value="{{ p.help }}" hint-placeholder-val="{{ false }}"><small>{{ p.help }}</small></sc-if></span>
+                <sc-if value="{{ p.isNum }}" hint-placeholder-val="{{ true }}"><input type="number" min="0" step="{{ p.step }}" value="{{ p.value }}" disabled="{{ p.off }}" onChange="{{ p.onChange }}"></sc-if>
+              </label>
+            </sc-for>
+          </div>
         </sc-if>
-        <label class="field" title="Extra days after the estimate on every ticket. Does not count as story points.">
-          buffer <input type="number" min="0" step="1" value="{{ bufferDays }}" onChange="{{ onBufferDays }}"> d
-        </label>
-        <label class="field" title="Extra days before the estimate when the previous ticket on that person is another epic. Does not count as story points.">
-          switch tax <input type="number" min="0" step="1" value="{{ taxDays }}" onChange="{{ onTaxDays }}"> d
-        </label>
       </div>
-      <div class="cmd-group">
-        <button onClick="{{ toggleConstraints }}" aria-expanded="{{ constraintsExpanded }}" title="Highlight what makes the graph or the plan hard to deliver, and set the thresholds" style="border-color:{{ constraintsBorder }}" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-          Constraints <b class="{{ constraintCountCls }}" style="font-family:'JetBrains Mono',monospace;font-size:12px">{{ constraintCount }}</b>
-        </button>
-      </div>
-      <div class="cmd-group cmd-end">
-        <button class="ghost" onClick="{{ clearAll }}" style-hover="background:#F4F0E9">Clear board</button>
-        <sc-if value="{{ savedNote }}" hint-placeholder-val="{{ false }}">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#A29C90;white-space:nowrap">{{ savedNote }}</span>
-        </sc-if>
-        <button onClick="{{ downloadTickets }}" title="Download the full backlog (pts, deps, features, roles) as tickets.json, regardless of feature flags" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-          <span class="ico">↓</span> Save tickets
-        </button>
-        <button onClick="{{ loadPlan }}" title="Import a previously saved sprint-plan.json" style-hover="background:#F7F4EE;border-color:#D8D2C6">
-          <span class="ico">↑</span> Load plan
-        </button>
-        <button class="primary" onClick="{{ savePlan }}" title="Download gantt + capacity plan as JSON" style-hover="background:#413C33" style-active="transform:translateY(1px)">
-          <span class="ico">↓</span> Save plan
-        </button>
-      </div>
-    </div>
+      <button class="btn main" onClick="{{ autoPlan }}" title="Compare plans on one diagram. Nothing changes until Apply.">Auto-plan…</button>
+    </sc-if>
+    <button class="btn" onClick="{{ toggleGuide }}" aria-pressed="{{ guidePressed }}" title="Walk through planning one step at a time">Guide</button>
   </header>
 
-  <div id="main-split" style="flex:1 1 auto;display:flex;min-height:0">
+  <div style="flex:1 1 auto;display:flex;min-height:0">
+  <sc-if value="{{ showGuide }}" hint-placeholder-val="{{ false }}">
+    <aside class="side guide" aria-label="Guide">
+      <sc-for list="{{ guideSteps }}" as="g" hint-placeholder-count="6">
+        <section>
+          <button type="button" class="step" onClick="{{ g.onOpen }}" aria-expanded="{{ g.expanded }}"><i>{{ g.n }}</i>{{ g.label }}<small>{{ g.status }}</small></button>
+          <sc-if value="{{ g.backlog }}" hint-placeholder-val="{{ false }}"><div class="step-body">
+            <p>Check sizes, and what waits for what.</p>
+            <button class="btn wide" onClick="{{ toggleGraphEdit }}" aria-pressed="{{ editPressed }}">{{ editLabel }}</button>
+            <sc-if value="{{ showCreateTicketBtn }}" hint-placeholder-val="{{ false }}">
+              <button class="btn wide" onClick="{{ openCreateTicket }}">+ New ticket</button>
+              <div class="hint">Click one ticket, then another, to make the second wait for the first.</div>
+            </sc-if>
+            <sc-if value="{{ showFeatures }}" hint-placeholder-val="{{ false }}">
+            <h4>Features in this plan</h4>
+            <sc-for list="{{ featureToggles }}" as="f" hint-placeholder-count="2">
+              <label class="rule"><input type="checkbox" checked="{{ f.on }}" onChange="{{ f.onChange }}"><span>{{ f.name }}</span></label>
+            </sc-for>
+            <div class="hint">Unchecked features leave the map and the timeline.</div>
+            </sc-if>
+            <h4>Reading the map</h4>
+            <div class="leg"><i></i>Must finish first, not planned yet</div>
+            <div class="leg"><i class="dash"></i>Must finish first, already planned</div>
+            <div class="leg"><i class="alert"></i>Waits on less urgent work</div>
+            <div class="leg"><i class="glow"></i>Ready to plan</div>
+            <div class="hint">A bigger card means more story points.</div>
+          </div></sc-if>
+          <sc-if value="{{ g.team }}" hint-placeholder-val="{{ false }}"><div class="step-body">
+            <p>Edit names and points per sprint on the timeline.</p>
+            <sc-for list="{{ loads }}" as="l" hint-placeholder-count="3">
+              <div class="load"><span>{{ l.id }}</span><div class="load-bar"><div style="width:{{ l.fillPct }}%;background:{{ l.fillColor }}"></div></div><small>{{ l.planned }} of {{ l.demand }} pts planned<br>room for {{ l.capacity }}</small></div>
+            </sc-for>
+            <button class="btn wide" onClick="{{ addPerson }}">+ Add a person</button>
+          </div></sc-if>
+          <sc-if value="{{ g.plan }}" hint-placeholder-val="{{ false }}"><div class="step-body">
+            <button class="btn main wide" onClick="{{ autoPlan }}">Auto-plan…</button>
+            <div class="hint">Compares plans first. Or drag tickets onto people yourself.</div>
+            <div class="rule"><span>Timeline rows</span><span class="seg" role="group" aria-label="Timeline rows">
+              <button type="button" onClick="{{ showTeamAxis }}" aria-pressed="{{ teamPressed }}">By person</button>
+              <button type="button" onClick="{{ showEpicAxis }}" aria-pressed="{{ epicPressed }}" title="Rows are epics, then features">By epic</button>
+            </span></div>
+            <h4>Plan settings</h4>
+            <div class="hint" title="{{ modeTitle }}">Planned with: <b style="color:{{ modeInk }}">{{ modeName }}</b></div>
+            <sc-for list="{{ planRules }}" as="p" hint-placeholder-count="5">
+              <label class="{{ p.cls }}">
+                <sc-if value="{{ p.isCheck }}" hint-placeholder-val="{{ false }}"><input type="checkbox" checked="{{ p.on }}" disabled="{{ p.off }}" onChange="{{ p.onChange }}"></sc-if>
+                <span>{{ p.label }}<sc-if value="{{ p.help }}" hint-placeholder-val="{{ false }}"><small>{{ p.help }}</small></sc-if></span>
+                <sc-if value="{{ p.isNum }}" hint-placeholder-val="{{ true }}"><input type="number" min="0" step="{{ p.step }}" value="{{ p.value }}" disabled="{{ p.off }}" onChange="{{ p.onChange }}"></sc-if>
+              </label>
+            </sc-for>
+          </div></sc-if>
+          <sc-if value="{{ g.check }}" hint-placeholder-val="{{ false }}"><div class="step-body">
+            <p>{{ g.intro }}</p>
+            <sc-for list="{{ g.items }}" as="f" hint-placeholder-count="0">
+              <div class="{{ f.cls }}" onMouseEnter="{{ f.onEnter }}" onMouseLeave="{{ f.onLeave }}">{{ f.text }}</div>
+            </sc-for>
+            <sc-if value="{{ g.checkMap }}" hint-placeholder-val="{{ false }}"><button class="btn wide" onClick="{{ toggleGraphEdit }}" aria-pressed="{{ editPressed }}">{{ editLabel }}</button></sc-if>
+            <button class="btn wide" onClick="{{ toggleConstraints }}" aria-expanded="{{ constraintsExpanded }}">Choose what to check…</button>
+          </div></sc-if>
+          <sc-if value="{{ g.save }}" hint-placeholder-val="{{ false }}"><div class="step-body">
+            <p>One file holds the tickets, the team and the plan.</p>
+            <button class="btn main wide" onClick="{{ saveProject }}">Save</button>
+            <button class="btn wide" onClick="{{ openFile }}">Open…</button>
+            <div class="hint">You can also drop a file anywhere on this page.</div>
+          </div></sc-if>
+        </section>
+      </sc-for>
+    </aside>
+  </sc-if>
+  <sc-if value="{{ showTray }}" hint-placeholder-val="{{ false }}">
+    <aside class="side tray" aria-label="Not planned yet">
+      <h4>Not planned yet</h4>
+      <sc-for list="{{ tray }}" as="t" hint-placeholder-count="3">
+        <div class="tk" draggable="true" role="button" aria-label="{{ t.aria }}" onDragStart="{{ t.onDragStart }}" onDragEnd="{{ t.onDragEnd }}" title="{{ t.tip }}" style="background:{{ t.bg }};border:{{ t.border }}">
+          <div class="tk-top" style="color:{{ t.ink }}"><span>{{ t.id }}</span><span>{{ t.pts }}</span></div>
+          <div>{{ t.title }}</div>
+          <small>{{ t.note }}</small>
+        </div>
+      </sc-for>
+    </aside>
+  </sc-if>
+
+  <div id="main-split" style="flex:1 1 auto;display:flex;min-width:0;min-height:0">
 
     <!-- GRAPH -->
+    <sc-if value="{{ showGraph }}" hint-placeholder-val="{{ true }}">
     <section style="flex:{{ graphSectionFlex }};min-width:{{ graphMinW }};display:flex;flex-direction:column;min-height:0;border-right:{{ graphSectionBorder }};background:#FBFAF8">
-      <div style="flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:13px 22px 11px;border-bottom:1px solid #F0ECE4">
-        <div style="font-size:12px;font-weight:600;letter-spacing:.02em">Dependency graph</div>
-        <div style="margin-left:auto;display:flex;align-items:center;gap:7px">
+      <div class="pane">
+        <b>Ticket map</b>
+        <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
+          <button class="btn" onClick="{{ toggleGraphEdit }}" aria-pressed="{{ editPressed }}" title="Change sizes, order and priority">{{ editLabel }}</button>
+          <sc-if value="{{ showCreateTicketBtn }}" hint-placeholder-val="{{ false }}">
+            <button class="btn" onClick="{{ openCreateTicket }}">+ New ticket</button>
+          </sc-if>
+        </sc-if>
+        <span class="bar-gap"></span>
+        <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
           <sc-if value="{{ showFeatures }}" hint-placeholder-val="{{ false }}">
-            <div style="display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;border:1px solid #E4DFD5;background:#FFF">
-              <span style="font-size:11px;font-weight:600;color:#8A857B;letter-spacing:.04em;text-transform:uppercase">Features</span>
-              <sc-for list="{{ featureToggles }}" as="f" hint-placeholder-count="2">
-                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:#514C43;cursor:pointer;user-select:none">
-                  <input type="checkbox" checked="{{ f.on }}" onChange="{{ f.onChange }}" style="margin:0;accent-color:#2A2721;cursor:pointer">
-                  {{ f.name }}
-                </label>
-              </sc-for>
+            <div class="pop">
+              <button class="btn" onClick="{{ menuFeatures }}" aria-expanded="{{ featuresOpen }}">{{ featuresLabel }} ▾</button>
+              <sc-if value="{{ showFeatureMenu }}" hint-placeholder-val="{{ false }}"><div class="pop-card right" style="width:260px">
+            <sc-for list="{{ featureToggles }}" as="f" hint-placeholder-count="2">
+              <label class="rule"><input type="checkbox" checked="{{ f.on }}" onChange="{{ f.onChange }}"><span>{{ f.name }}</span></label>
+            </sc-for>
+            <div class="hint">Unchecked features leave the map and the timeline.</div>
+              </div></sc-if>
             </div>
           </sc-if>
-          <button onClick="{{ toggleGraphEdit }}" title="{{ editTitle }}" style="display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:8px;border:1px solid {{ editBorder }};background:{{ editBg }};font-family:inherit;font-size:12px;font-weight:600;color:{{ editInk }};cursor:pointer;transition:background .15s,border-color .15s,color .15s" style-hover="background:{{ editHover }}">
-            <span style="position:relative;width:22px;height:12px;border-radius:99px;background:{{ editKnobTrack }};flex:0 0 auto">
-              <span style="position:absolute;top:1px;left:{{ editKnobLeft }};width:10px;height:10px;border-radius:50%;background:{{ editKnob }};transition:left .15s"></span>
-            </span>
-            Edit
-          </button>
-          <sc-if value="{{ showCreateTicketBtn }}" hint-placeholder-val="{{ false }}">
-            <button onClick="{{ openCreateTicket }}" title="Create a new ticket" style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:9px;border:1px dashed #DCD5C8;background:transparent;font-family:inherit;font-size:12px;font-weight:600;color:#8A857B;cursor:pointer;transition:background .15s,border-color .15s,color .15s" style-hover="background:#FAF7F1;border-color:#B5AEA1;color:#514C43">
-              <span style="font-family:'JetBrains Mono',monospace;font-size:13px">+</span> New ticket
-            </button>
-          </sc-if>
-          <button onClick="{{ toggleGraphFullscreen }}" title="{{ graphFsTitle }}" style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:#514C43;cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">{{ graphFsIcon }}</button>
-          <span style="display:flex;align-items:center;gap:4px">
-            <button onClick="{{ graphZoomOut }}" title="Zoom out" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:{{ graphZoomOutColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">−</button>
-            <button onClick="{{ graphZoomIn }}" title="Zoom in" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:{{ graphZoomInColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">+</button>
-          </span>
-          <span title="Dependency ticket not assigned yet" style="display:inline-flex;align-items:center;gap:5px">
-            <svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><path d="M1.5,4 C10,4 14,4 20,4" fill="none" stroke="#DED8CC" stroke-width="1.5" stroke-linecap="round"></path><polygon points="26,4 20,1.4 20,6.6" fill="#DED8CC"></polygon></svg>
-            <span style="font-size:10.5px;color:#A29C90;letter-spacing:.04em">pending</span>
-          </span>
-          <span title="Dependency ticket already assigned" style="display:inline-flex;align-items:center;gap:5px">
-            <svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><path d="M1.5,4 C10,4 14,4 20,4" fill="none" stroke="#DED8CC" stroke-width="1.5" stroke-dasharray="5 6" stroke-linecap="round"></path><polygon points="26,4 20,1.4 20,6.6" fill="#DED8CC"></polygon></svg>
-            <span style="font-size:10.5px;color:#A29C90;letter-spacing:.04em">scheduled</span>
-          </span>
-          <span title="Edge highlighted when hovering a related ticket" style="display:inline-flex;align-items:center;gap:5px">
-            <svg width="28" height="8" viewBox="0 0 28 8" aria-hidden="true"><path d="M1.5,4 C10,4 14,4 20,4" fill="none" stroke="oklch(0.58 0.12 255)" stroke-width="2" stroke-linecap="round"></path><polygon points="26.4,4 19.6,1.1 19.6,6.9" fill="oklch(0.58 0.12 255)"></polygon></svg>
-            <span style="font-size:10.5px;color:#A29C90;letter-spacing:.04em">hover</span>
-          </span>
-          <span style="width:1px;height:14px;background:#E4DFD5;margin:0 2px"></span>
-          <span style="width:9px;height:9px;border-radius:3px;background:#DCD5C8"></span>
-          <span style="width:15px;height:15px;border-radius:4px;background:#DCD5C8"></span>
-          <span style="font-size:10.5px;color:#A29C90;letter-spacing:.04em">area = story points</span>
-        </div>
+          <div class="pop">
+            <button class="btn" onClick="{{ menuLegend }}" aria-expanded="{{ legendOpen }}">Legend ▾</button>
+            <sc-if value="{{ showLegend }}" hint-placeholder-val="{{ false }}"><div class="pop-card right" style="width:270px">
+            <div class="leg"><i></i>Must finish first, not planned yet</div>
+            <div class="leg"><i class="dash"></i>Must finish first, already planned</div>
+            <div class="leg"><i class="alert"></i>Waits on less urgent work</div>
+            <div class="leg"><i class="glow"></i>Ready to plan</div>
+            <div class="hint">A bigger card means more story points.</div>
+            </div></sc-if>
+          </div>
+        </sc-if>
+        <button class="btn" onClick="{{ graphZoomOut }}" disabled="{{ graphAtMin }}" title="Zoom out" aria-label="Zoom out of the map">−</button>
+        <button class="btn" onClick="{{ graphZoomIn }}" disabled="{{ graphAtMax }}" title="Zoom in" aria-label="Zoom into the map">+</button>
       </div>
 
       <div id="graph-scroll" style="flex:1 1 auto;overflow:auto;padding:0 22px 40px">
@@ -377,6 +444,7 @@
         </div>
       </div>
     </section>
+    </sc-if>
 
     <sc-if value="{{ showSplitBar }}" hint-placeholder-val="{{ true }}">
       <div onPointerDown="{{ onSplitPointerDown }}" title="Drag to resize"
@@ -388,20 +456,26 @@
 
     <!-- GANTT -->
     <sc-if value="{{ showGantt }}" hint-placeholder-val="{{ true }}">
-    <section style="flex:1 1 auto;display:flex;flex-direction:column;min-height:0;min-width:0;background:#FFFFFF;overflow:auto">
+    <section style="flex:1 1 auto;display:flex;flex-direction:column;min-height:0;min-width:0;background:#FFFFFF">
+      <div class="pane">
+        <b>Timeline</b>
+        <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
+            <span class="seg" role="group" aria-label="Timeline rows">
+              <button type="button" onClick="{{ showTeamAxis }}" aria-pressed="{{ teamPressed }}">By person</button>
+              <button type="button" onClick="{{ showEpicAxis }}" aria-pressed="{{ epicPressed }}" title="Rows are epics, then features">By epic</button>
+            </span>
+        </sc-if>
+        <span class="bar-gap"></span>
+        <sc-if value="{{ showZoom }}" hint-placeholder-val="{{ false }}">
+          <button class="btn" onClick="{{ zoomOut }}" disabled="{{ daysAtMin }}">Narrower days</button>
+          <button class="btn" onClick="{{ zoomIn }}" disabled="{{ daysAtMax }}">Wider days</button>
+        </sc-if>
+      </div>
+     <div style="flex:1 1 auto;min-height:0;overflow:auto">
      <div style="position:relative;min-width:{{ ganttMinW }}px;display:flex;flex-direction:column">
       <div style="position:sticky;top:0;z-index:3;flex:0 0 auto;display:flex;align-items:stretch;border-bottom:1px solid #EBE7DF;background:#FFFFFF">
         <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;position:sticky;left:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px 11px 18px;font-size:12px;font-weight:600;border-right:1px solid #F2EEE7;background:#FFFFFF">
-          <span role="group" aria-label="Gantt rows" style="display:flex;padding:2px;border:1px solid #E4DFD5;border-radius:8px;background:#F7F4EE">
-            <button type="button" onClick="{{ showTeamAxis }}" aria-pressed="{{ teamPressed }}" style="height:22px;padding:0 8px;border:0;border-radius:6px;background:{{ teamAxisBg }};font-family:inherit;font-size:12px;font-weight:600;color:{{ teamAxisInk }};cursor:pointer">Team</button>
-            <button type="button" onClick="{{ showEpicAxis }}" aria-pressed="{{ epicPressed }}" title="Rows are epics, then features. The gate stays." style="height:22px;padding:0 8px;border:0;border-radius:6px;background:{{ epicAxisBg }};font-family:inherit;font-size:12px;font-weight:600;color:{{ epicAxisInk }};cursor:pointer">Epic</button>
-          </span>
-          <sc-if value="{{ showZoom }}" hint-placeholder-val="{{ false }}">
-            <span style="display:flex;align-items:center;gap:4px">
-              <button onClick="{{ zoomOut }}" title="Zoom out" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:{{ zoomOutColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">−</button>
-              <button onClick="{{ zoomIn }}" title="Zoom in" style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:{{ zoomInColor }};cursor:pointer;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE;border-color:#D8D2C6">+</button>
-            </span>
-          </sc-if>
+          {{ rowsHead }}
         </div>
         <div style="position:relative;flex:1 1 auto;display:flex;flex-direction:column;min-width:0">
           <sc-for list="{{ gateMarks }}" as="m" hint-placeholder-count="0">
@@ -575,8 +649,10 @@
         </sc-if>
       </div>
      </div>
+     </div>
     </section>
     </sc-if>
+  </div>
   </div>
 
   <sc-if value="{{ showConstraints }}" hint-placeholder-val="{{ false }}">
@@ -607,7 +683,7 @@
         </sc-for>
       </sc-for>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid #EBE7DF;font-size:11.5px;color:#6B655A">
-        <span><b>Save tickets</b> keeps these settings.</span>
+        <span><b>Save</b> keeps these settings.</span>
         <button onClick="{{ resetConstraints }}" style="padding:5px 10px;border-radius:8px;border:1px solid #E4DFD5;background:#FFF;font-family:inherit;font-size:12px;font-weight:500;color:#514C43;cursor:pointer" style-hover="background:#F7F4EE">Defaults</button>
       </div>
     </div>
@@ -778,8 +854,11 @@ class Component extends DCLogic {
     assign: {},
     past: [], future: [],
     toast: null, dragId: null, overRow: null, hover: null, shake: null,
-    source: 'built-in sample data', planFile: null, savedAt: null,
-    graphFullscreen: false,
+    source: 'built-in sample data', planFile: null,
+    view: 'split', // 'map' | 'split' | 'plan'
+    menu: null, // the open menu in the header or a pane
+    guide: false,
+    guideStep: 1,
     graphWidthPx: 640,
     resizingSplit: false,
     multiSprint: false,
@@ -810,55 +889,8 @@ class Component extends DCLogic {
     };
     const [tk, tm] = await Promise.allSettled([grab('./data/tickets.json'), grab('./data/team.json')]);
     const got = [];
-    if (tk.status === 'fulfilled' && tk.value) {
-      const d = tk.value;
-      if (d.sprint) this.SPRINT = Object.assign({}, this.SPRINT, d.sprint);
-      const sch = this.SPRINT.schedule || {};
-      this.setState({
-        autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS, this.SPRINT.autoPlan || {}),
-        constraints: Constraints.normalize(this.SPRINT.constraints),
-        scheduleOpts: {
-          taskBufferDays: SprintHorizon.wholeDays(sch.taskBufferDays),
-          epicTaxDays: SprintHorizon.wholeDays(sch.epicTaxDays)
-        }
-      });
-      if (Array.isArray(d.epics) && d.epics.length) this.EPICS = d.epics;
-      if (d.sizes) {
-        const sz = {};
-        Object.keys(d.sizes).forEach(k => { sz[k] = { t: d.sizes[k].tshirt, d: d.sizes[k].days }; });
-        this.SIZES = sz;
-      }
-      if (Array.isArray(d.tickets) && d.tickets.length) {
-        this.TICKETS = d.tickets.map(t => Object.assign({ deps: [], roles: [] }, t, {
-          pts: t.pts == null ? 1 : t.pts,
-          roles: Array.isArray(t.roles) ? t.roles : []
-        }));
-      }
-      this.GATES = Array.isArray(d.gates) ? d.gates.filter(g => g && g.id).map(g => ({
-        id: g.id,
-        title: g.title || g.id,
-        deps: Array.isArray(g.deps) ? g.deps.slice() : []
-      })) : [];
-      got.push('tickets.json');
-    }
-    if (tm.status === 'fulfilled' && tm.value) {
-      if (Array.isArray(tm.value.roles) && tm.value.roles.length) {
-        this.ROLE_CATALOG = tm.value.roles.filter(Boolean).slice();
-      }
-      const list = Array.isArray(tm.value) ? tm.value : (tm.value.team || tm.value.people || []);
-      if (list.length) {
-        const people = list.map((p, i) => ({
-          id: p.id || ('p' + (i + 1)),
-          name: p.name || 'Teammate',
-          roles: Array.isArray(p.roles) ? p.roles : [],
-          cap: p.capacity ?? p.cap ?? 20,
-          blocks: Array.isArray(p.blocks) ? p.blocks : []
-        }));
-        this.nextPid = this.maxNextPid(people);
-        this.setState({ people });
-      }
-      got.push('team.json');
-    }
+    if (tk.status === 'fulfilled' && tk.value) { this.applyTickets(tk.value); got.push('tickets.json'); }
+    if (tm.status === 'fulfilled' && tm.value) { this.applyTeam(tm.value); got.push('team.json'); }
     this.setState({ source: got.length ? got.join(' · ') : 'built-in sample data (files not readable)' });
     if (got.length < 2) this.say('warn', 'Could not read ' + (got.includes('tickets.json') ? 'team.json' : 'tickets.json') + ' — using built-in data');
     try {
@@ -868,29 +900,157 @@ class Component extends DCLogic {
         this.applyPlan(plan, 'sprint-plan.json');
       }
     } catch (_) { /* optional — absent or unreadable plan is fine */ }
+    this.markSaved();
     this.warnIfCycles();
     this.forceUpdate();
   }
 
-  loadPlan = () => {
+  applyTickets(d) {
+    if (d.sprint) this.SPRINT = Object.assign({}, this.SPRINT, d.sprint);
+    const sch = this.SPRINT.schedule || {};
+    this.setState({
+      autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS, this.SPRINT.autoPlan || {}),
+      constraints: Constraints.normalize(this.SPRINT.constraints),
+      scheduleOpts: {
+        taskBufferDays: SprintHorizon.wholeDays(sch.taskBufferDays),
+        epicTaxDays: SprintHorizon.wholeDays(sch.epicTaxDays)
+      }
+    });
+    if (Array.isArray(d.epics) && d.epics.length) this.EPICS = d.epics;
+    if (d.sizes) {
+      const sz = {};
+      Object.keys(d.sizes).forEach(k => { sz[k] = { t: d.sizes[k].tshirt, d: d.sizes[k].days }; });
+      this.SIZES = sz;
+    }
+    if (Array.isArray(d.tickets) && d.tickets.length) {
+      this.TICKETS = d.tickets.map(t => Object.assign({ deps: [], roles: [] }, t, {
+        pts: t.pts == null ? 1 : t.pts,
+        roles: Array.isArray(t.roles) ? t.roles : []
+      }));
+    }
+    this.GATES = Array.isArray(d.gates) ? d.gates.filter(g => g && g.id).map(g => ({
+      id: g.id,
+      title: g.title || g.id,
+      deps: Array.isArray(g.deps) ? g.deps.slice() : []
+    })) : [];
+  }
+
+  applyTeam(d) {
+    if (Array.isArray(d.roles) && d.roles.length) {
+      this.ROLE_CATALOG = d.roles.filter(Boolean).slice();
+    }
+    const list = Array.isArray(d) ? d : (d.team || d.people || []);
+    if (list.length) {
+      const people = list.map((p, i) => ({
+        id: p.id || ('p' + (i + 1)),
+        name: p.name || 'Teammate',
+        roles: Array.isArray(p.roles) ? p.roles : [],
+        cap: p.capacity ?? p.cap ?? 20,
+        blocks: Array.isArray(p.blocks) ? p.blocks : []
+      }));
+      this.nextPid = this.maxNextPid(people);
+      this.setState({ people });
+    }
+  }
+
+  openFile = () => {
+    this.setState({ menu: null });
     const input = document.createElement('input');
     input.type = 'file';
+    input.multiple = true;
     input.accept = 'application/json,.json';
-    input.onchange = () => {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        let data;
-        try { data = JSON.parse(reader.result); }
-        catch (err) { this.say('error', 'That file is not valid JSON'); return; }
-        this.applyPlan(data, file.name);
-      };
-      reader.onerror = () => this.say('error', 'Could not read that file');
-      reader.readAsText(file);
-    };
+    input.onchange = () => this.openFiles([...input.files]);
     input.click();
   };
+
+  // Any mix of project, tickets, team and plan files. New tickets or a new team start a fresh history;
+  // a plan on its own is one undo step, as before.
+  async openFiles(files) {
+    if (!files.length) return;
+    const got = {}, bad = [];
+    for (const f of files) {
+      let parts = {};
+      try { parts = ProjectFile.parts(JSON.parse(await f.text())); } catch (_) { /* reported below */ }
+      if (!Object.keys(parts).length) bad.push(f.name);
+      Object.assign(got, parts);
+    }
+    if (bad.length) { this.say('error', `Not a ganttor file: ${bad.join(', ')}`); return; }
+    const name = files.map(f => f.name).join(', ');
+    const fresh = !!(got.tickets || got.team);
+    if (fresh && this.isDirty() && !window.confirm(`Open ${name}? Your unsaved changes will be lost.`)) return;
+    let plan = got.plan;
+    if (fresh) {
+      if (!plan) {
+        // Keep the current board where its tickets and people still exist.
+        const cur = this.planData();
+        if (cur.gantt.length) plan = { gantt: cur.gantt, capacityPlan: got.team ? [] : cur.capacityPlan, featureFlags: cur.featureFlags, sprint: { multiSprint: cur.sprint.multiSprint, crossSprint: cur.sprint.crossSprint } };
+      }
+      if (got.tickets) this.applyTickets(got.tickets);
+      if (got.team) this.applyTeam(got.team);
+      this.setState({ assign: {}, featureFlags: {}, autoRun: null, pendingParent: null, source: name, planFile: null });
+      this.say('ok', `Opened ${name}`);
+    }
+    if (plan) this.applyPlan(plan, name);
+    if (plan && !got.plan) {
+      this.setState({ planFile: null });
+      if (this.state.toast.kind === 'ok') this.say('ok', `Opened ${name} · the plan stays`);
+    }
+    if (fresh) this.setState({ past: [], future: [] });
+    this._file = null;
+    this.setState({ savedIn: null });
+    this.markSaved();
+    this.warnIfCycles();
+  }
+
+  // The settings the board was planned with go along, so the plan reopens as it was.
+  projectData() {
+    const s = this.state;
+    const sprint = Object.assign({}, this.SPRINT, {
+      constraints: s.constraints,
+      autoPlan: Object.assign({}, this.SPRINT.autoPlan, s.autoPlanOpts),
+      schedule: { taskBufferDays: s.scheduleOpts.taskBufferDays || 0, epicTaxDays: s.scheduleOpts.epicTaxDays || 0 }
+    });
+    return ProjectFile.build({
+      tickets: GraphEdit.exportTickets(sprint, this.SIZES, this.EPICS, this.TICKETS, this.GATES),
+      team: { roles: this.ROLE_CATALOG, team: s.people.map(p => ({ id: p.id, name: p.name, roles: p.roles, capacity: p.cap, blocks: p.blocks })) },
+      plan: this.planData()
+    });
+  }
+
+  markSaved() { this._saved = JSON.stringify(this.projectData()); this.forceUpdate(); }
+  isDirty() { return this._saved != null && this._saved !== JSON.stringify(this.projectData()); }
+
+  // Where the browser can write files, the first Save asks for a place and later ones update that file. Elsewhere it downloads.
+  saveProject = async () => {
+    this.setState({ menu: null });
+    const data = this.projectData();
+    let name = ProjectFile.fileName(this.SPRINT.name);
+    if (window.showSaveFilePicker) {
+      try {
+        const file = this._file || await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'ganttor project', accept: { 'application/json': ['.json'] } }] });
+        const out = await file.createWritable();
+        await out.write(JSON.stringify(data, null, 2));
+        await out.close();
+        this._file = file;
+        name = file.name;
+      } catch (err) {
+        if (err.name !== 'AbortError') this.say('error', `Could not save: ${err.message}`);
+        return;
+      }
+    } else this.download(name, data);
+    this._saved = JSON.stringify(data);
+    this.setState({ savedIn: name });
+    this.say('ok', `Saved ${name}`);
+  };
+
+  download(name, data) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
 
   applyPlan(data, filename) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -962,14 +1122,14 @@ class Component extends DCLogic {
       people, assign: packed, multiSprint, featureFlags, autoRun: null,
       scheduleOpts: Object.assign({}, this.state.scheduleOpts, { crossSprint })
     }));
-    this.setState({ planFile: filename, savedAt: null });
+    this.setState({ planFile: filename });
     const n = Object.keys(packed).length;
     const gone = Object.keys(assign).filter(id => !packed[id]);
     this.say(skipped.length || gone.length ? 'warn' : 'ok',
       `Loaded ${n} scheduled ticket${n === 1 ? '' : 's'} from ${filename}${skipped.length ? ` · skipped ${skipped.join(', ')}` : ''}${gone.length ? ` · no longer fit: ${gone.join(', ')}` : ''}`);
   }
 
-  savePlan = () => {
+  planData() {
     const s = this.state, sprint = this.sprintDays();
     const tickets = this.visibleTickets();
     const nVisible = s.multiSprint
@@ -1010,7 +1170,7 @@ class Component extends DCLogic {
       const used = this.usedBy(p.id, s.assign);
       const cap = this.effCapHorizon(p, nVisible, sprint, dateIsos);
       return {
-        id: p.id, name: p.name, capacityPts: p.cap, plannedPts: used,
+        id: p.id, name: p.name, roles: p.roles || [], capacityPts: p.cap, plannedPts: used,
         remainingPts: cap - used,
         utilization: cap ? +((used / cap) * 100).toFixed(1) : null,
         overCommitted: used > cap,
@@ -1019,8 +1179,7 @@ class Component extends DCLogic {
       };
     });
     const teamHorizon = s.people.reduce((a, p) => a + this.effCapHorizon(p, nVisible, sprint, dateIsos), 0);
-    const out = {
-      generatedAt: new Date().toISOString(),
+    return {
       sprint: { name: this.SPRINT.name, start: this.SPRINT.start, workingDays: sprint, multiSprint: !!s.multiSprint, crossSprint: !!(s.scheduleOpts && s.scheduleOpts.crossSprint) },
       featureFlags: Object.assign({}, s.featureFlags || {}),
       totals: {
@@ -1032,21 +1191,20 @@ class Component extends DCLogic {
       capacityPlan: capacity,
       gantt
     };
-    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'sprint-plan.json';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    this.setState({ savedAt: new Date() });
-    this.say('ok', `Saved sprint-plan.json — ${gantt.length} scheduled ticket${gantt.length === 1 ? '' : 's'}`);
+  }
+
+  savePlan = () => {
+    const plan = this.planData(), n = plan.gantt.length;
+    this.download('sprint-plan.json', Object.assign({ generatedAt: new Date().toISOString() }, plan));
+    this.setState({ menu: null });
+    this.say('ok', `Exported sprint-plan.json — ${n} scheduled ticket${n === 1 ? '' : 's'}`);
   };
 
   componentDidMount() {
     this.loadData().catch(() => this.setState({ source: 'built-in sample data (load failed)' }));
     this._key = (e) => {
       if (e.key === 'Escape') {
+        if (this.state.menu) { e.preventDefault(); this.setState({ menu: null }); return; }
         if (this.state.createTicketOpen) {
           e.preventDefault();
           this.closeCreateTicket();
@@ -1067,13 +1225,14 @@ class Component extends DCLogic {
           this.setState({ pendingParent: null });
           return;
         }
-        if (this.state.graphFullscreen) {
+        if (this.state.view !== 'split' && !this.state.guide) {
           e.preventDefault();
-          this.setState({ graphFullscreen: false });
+          this.setView('split');
         }
         return;
       }
       const meta = e.metaKey || e.ctrlKey;
+      if (meta && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); this.saveProject(); return; }
       if (!meta || e.key.toLowerCase() !== 'z') return;
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
@@ -1081,12 +1240,22 @@ class Component extends DCLogic {
       if (e.shiftKey) this.redo(); else this.undo();
     };
     window.addEventListener('keydown', this._key);
-    this._onResize = () => { if (this.state.graphFullscreen) this.forceUpdate(); };
+    this._closeMenu = (e) => { if (this.state.menu && !e.target.closest('.pop')) this.setState({ menu: null }); };
+    document.addEventListener('pointerdown', this._closeMenu);
+    const hasFiles = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    this._fileOver = (e) => { if (hasFiles(e)) e.preventDefault(); };
+    this._fileDrop = (e) => { if (hasFiles(e)) { e.preventDefault(); this.openFiles([...e.dataTransfer.files]); } };
+    window.addEventListener('dragover', this._fileOver);
+    window.addEventListener('drop', this._fileDrop);
+    this._onResize = () => { if (this.state.view === 'map') this.forceUpdate(); };
     window.addEventListener('resize', this._onResize);
   }
   componentWillUnmount() {
     window.removeEventListener('keydown', this._key);
     window.removeEventListener('resize', this._onResize);
+    document.removeEventListener('pointerdown', this._closeMenu);
+    window.removeEventListener('dragover', this._fileOver);
+    window.removeEventListener('drop', this._fileDrop);
     this.endSplitDrag(true);
     clearTimeout(this._tt);
     clearTimeout(this._st);
@@ -1121,7 +1290,6 @@ class Component extends DCLogic {
   _onSplitUp = () => { this.endSplitDrag(); };
 
   onSplitPointerDown = (e) => {
-    if (this.state.graphFullscreen) return;
     e.preventDefault();
     const row = typeof document !== 'undefined' ? document.getElementById('main-split') : null;
     if (!row) return;
@@ -1367,10 +1535,32 @@ class Component extends DCLogic {
     if (!this.warnIfCycles(nxt.tickets, nxt.gates)) this.say('info', 'Redone');
   };
 
-  toggleGraphFullscreen = () => {
-    this.setState(s => ({ graphFullscreen: !s.graphFullscreen }), () => {
-      requestAnimationFrame(() => this.forceUpdate());
-    });
+  // The map stretches to its measured width, so it needs a second pass once the new layout is on screen.
+  setView(view) {
+    this.setState({ view, menu: null }, () => requestAnimationFrame(() => this.forceUpdate()));
+  }
+
+  toggleMenu(name) { this.setState(s => ({ menu: s.menu === name ? null : name })); }
+
+  GUIDE = [
+    { id: 'backlog', label: 'Shape the backlog', view: 'map' },
+    { id: 'team', label: 'Set up the team', view: 'plan' },
+    { id: 'checkMap', label: 'Check the map', view: 'map' },
+    { id: 'plan', label: 'Plan the work', view: 'split' },
+    { id: 'checkPlan', label: 'Check the plan', view: 'split' },
+    { id: 'save', label: 'Save or open' }
+  ];
+
+  openStep(n) {
+    if (this.GUIDE[n - 1].view !== 'map' && this.state.graphEdit) this.toggleGraphEdit();
+    this.setState({ guide: true, guideStep: n });
+    this.setView(this.GUIDE[n - 1].view || this.state.view);
+  }
+
+  toggleGuide = () => {
+    if (!this.state.guide) { this.openStep(this.state.guideStep); return; }
+    this.setState({ guide: false });
+    this.setView('split');
   };
 
   toggleGraphEdit = () => {
@@ -1699,17 +1889,13 @@ class Component extends DCLogic {
   downloadTickets = () => {
     const all = this.TICKETS;
     const out = GraphEdit.exportTickets(Object.assign({}, this.SPRINT, { constraints: this.state.constraints }), this.SIZES, this.EPICS, all, this.GATES);
-    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'tickets.json';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    this.say('ok', `Downloaded tickets.json — ${all.length} ticket${all.length === 1 ? '' : 's'}`);
+    this.download('tickets.json', out);
+    this.setState({ menu: null });
+    this.say('ok', `Exported tickets.json — ${all.length} ticket${all.length === 1 ? '' : 's'}`);
   };
 
   clearAll = () => {
+    this.setState({ menu: null });
     if (!Object.keys(this.state.assign).length) { this.say('info', 'Board is already empty'); return; }
     this.commit(() => ({ assign: {}, autoRun: null }));
     this.say('info', 'Board cleared — ⌘Z to bring it back');
@@ -2306,7 +2492,7 @@ class Component extends DCLogic {
     const sprint = this.sprintDays();
     let { rects, columns, graphW, graphH } = this.layout();
     const graphZoom = s.graphZoom || 1;
-    if (s.graphFullscreen && graphZoom === 1) {
+    if (s.view === 'map' && graphZoom === 1) {
       const el = typeof document !== 'undefined' ? document.getElementById('graph-scroll') : null;
       const padX = 44; // matches padding: 0 22px on the scroll container
       const availW = el ? Math.max(0, el.clientWidth - padX) : 0;
@@ -2420,8 +2606,8 @@ class Component extends DCLogic {
         priDownLabel: `Lower ${t.id}`,
         priDownColor: priLevel.id === 'lowest' ? '#BDB6A9' : '#514C43',
         priDownCursor: priLevel.id === 'lowest' ? 'default' : 'pointer',
-        draggable: !a && !s.graphFullscreen && !editing,
-        cursor: editing ? 'pointer' : (a ? 'pointer' : (s.graphFullscreen ? 'default' : 'grab')),
+        draggable: !a && s.view !== 'map' && !editing,
+        cursor: editing ? 'pointer' : (a ? 'pointer' : (s.view === 'map' ? 'default' : 'grab')),
         tip: (editing
           ? (pending ? `${t.id} selected · click a child` : `${t.title} · click to link · −/+ to resize`)
           : (a
@@ -2813,9 +2999,7 @@ class Component extends DCLogic {
     const teamCap = s.people.reduce((a, p) => a + this.effCapHorizon(p, nVisible, sprint, ganttDateIsos), 0);
     const fillPct = teamCap ? Math.min(100, (plannedPts / teamCap) * 100) : 0;
     const roleCatalog = this.ROLE_CATALOG || [];
-    const showTeamLoad = roleCatalog.length <= 1;
-    const showRoleLoads = !showTeamLoad;
-    const roleLoads = showRoleLoads
+    const loads = roleCatalog.length > 1
       ? RoleLoad.summarize(
         roleCatalog,
         s.people,
@@ -2825,7 +3009,7 @@ class Component extends DCLogic {
       ).map(r => Object.assign({}, r, {
         fillColor: r.fillPct > 100 ? 'oklch(0.6 0.16 27)' : 'oklch(0.66 0.11 155)'
       }))
-      : [];
+      : [{ id: 'team', planned: plannedPts, demand: totalPts, capacity: teamCap, fillPct, fillColor: fillPct > 100 ? 'oklch(0.6 0.16 27)' : 'oklch(0.66 0.11 155)' }];
     const multiOn = !!s.multiSprint;
     const featureNames = FeatureFlags.listFeatures(this.TICKETS);
     const featureToggles = featureNames.map(name => ({
@@ -2866,6 +3050,66 @@ class Component extends DCLogic {
       onChange: (e) => this.toggleCreatePersonRole(name, !!(e && e.target && e.target.checked))
     }));
 
+    const crossOn = !!(s.scheduleOpts && s.scheduleOpts.crossSprint);
+    const gainOn = !!s.autoRun && s.autoRun.mode === 'default';
+    const rule = (o) => Object.assign({ help: null, isCheck: false, isNum: false, on: false, off: false, value: 0, step: 1, cls: o.off ? 'rule off' : 'rule' }, o);
+    const planRules = [
+      rule({ isCheck: true, label: 'Plan across several sprints', on: multiOn, onChange: this.toggleMultiSprint, help: multiOn ? null : 'Work that does not fit moves to the next sprint.' }),
+      rule({ isCheck: true, label: 'A ticket may run into the next sprint', on: crossOn, off: !multiOn, onChange: this.toggleCrossSprint, help: multiOn ? '(cross sprints)' : 'Needs several sprints. (cross sprints)' }),
+      rule({ isNum: true, label: 'Spare days after every ticket', help: 'Room for surprises. Adds time, not points. (buffer)', value: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0, onChange: (e) => this.onScheduleDays('taskBufferDays', e.target.value) }),
+      rule({ isNum: true, label: 'Extra days when a person changes epic', help: 'Time to get into new work. (switch tax)', value: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0, onChange: (e) => this.onScheduleDays('epicTaxDays', e.target.value) }),
+      rule({ isNum: true, step: 0.5, off: !gainOn, label: 'Change epic only if it finishes this many days sooner', help: gainOn ? '(gain)' : 'Used by Auto-plan in Default mode. (gain)', value: s.autoPlanOpts.switchGainDays, onChange: this.onGainDays })
+    ];
+
+    const left = Unplanned.list(tickets, gates, s.assign);
+    const tray = left.map(({ ticket: t, waitsFor }) => {
+      const hue = (this.epic(t.epic) || { hue: 40 }).hue;
+      const ready = !waitsFor.length;
+      return {
+        id: t.id, title: t.title, pts: `${t.pts} pts`, aria: `Drag ${t.id}`,
+        note: ready ? 'ready, drag to a person' : `after ${waitsFor.join(', ')}`,
+        tip: (t.roles || []).length ? `Needs ${t.roles.join(' or ')}` : 'Anyone can take it',
+        ink: `oklch(0.46 0.11 ${hue})`,
+        bg: ready ? `oklch(0.975 0.022 ${hue})` : '#FFF',
+        border: ready ? `1.5px solid oklch(0.72 0.12 ${hue})` : `1px solid oklch(0.88 0.04 ${hue})`,
+        onDragStart: (e) => { e.dataTransfer.effectAllowed = 'move'; this.setState({ dragId: t.id }); },
+        onDragEnd: () => this.setState({ dragId: null, overRow: null })
+      };
+    });
+
+    const dirty = this.isDirty();
+    // What the plan causes is checked after planning; the rest can be fixed on the map before it.
+    const fromPlan = (f) => f.late || showOf[f.kind] !== 'ticket';
+    const checkOf = { checkMap: found.filter(f => !fromPlan(f)), checkPlan: found.filter(fromPlan) };
+    const toLookAt = (list) => (list.length ? `${list.length} to look at` : 'clear');
+    const anyPlanned = left.length < tickets.length;
+    const introOf = {
+      checkMap: checkOf.checkMap.length ? 'Look at these before you plan. Point at one to find it.' : 'Nothing to look at. Ready to plan.',
+      checkPlan: !anyPlanned ? 'Plan some work first.'
+        : checkOf.checkPlan.length ? 'These can delay the plan. Point at one to find it.' : 'Nothing to look at.'
+    };
+    const stepStatus = {
+      backlog: `${tickets.length} tickets`, team: `${s.people.length} people`,
+      plan: left.length ? `${left.length} left` : 'all planned',
+      checkMap: toLookAt(checkOf.checkMap), checkPlan: anyPlanned ? toLookAt(checkOf.checkPlan) : '', save: dirty ? 'unsaved' : ''
+    };
+    const guideSteps = this.GUIDE.map((g, i) => ({
+      n: i + 1, label: g.label, status: stepStatus[g.id], expanded: s.guideStep === i + 1 ? 'true' : 'false',
+      onOpen: () => this.openStep(i + 1),
+      backlog: false, team: false, checkMap: false, plan: false, save: false,
+      [g.id]: s.guideStep === i + 1,
+      check: !!checkOf[g.id] && s.guideStep === i + 1,
+      intro: introOf[g.id],
+      items: (checkOf[g.id] || []).map(f => ({
+        text: f.text, cls: f.kind === 'priority' ? 'find alert' : 'find',
+        onEnter: () => this.setState({ hover: this.ticket(f.id) ? f.id : null }),
+        onLeave: () => this.setState({ hover: null })
+      }))
+    }));
+    const featuresOff = featureToggles.filter(f => !f.on).length;
+    const open = (name) => (s.menu === name ? 'true' : 'false');
+    const pressed = (on) => (on ? 'true' : 'false');
+
     const T = s.toast;
     const tone = {
       error: { bg: 'oklch(0.97 0.028 27)', border: '1px solid oklch(0.86 0.08 27)', ink: 'oklch(0.45 0.16 27)', icon: '!' },
@@ -2880,45 +3124,45 @@ class Component extends DCLogic {
       graphScaledH: Math.ceil(graphH * graphZoom),
       graphTransform: graphZoom === 1 ? 'none' : `scale(${graphZoom})`,
       graphZoomIn: this.graphZoomIn, graphZoomOut: this.graphZoomOut,
-      graphZoomOutColor: graphZoom <= SprintHorizon.GRAPH_ZOOM[0] ? '#BDB6A9' : '#514C43',
-      graphZoomInColor: graphZoom >= SprintHorizon.GRAPH_ZOOM[SprintHorizon.GRAPH_ZOOM.length - 1] ? '#BDB6A9' : '#514C43',
+      graphAtMin: graphZoom <= SprintHorizon.GRAPH_ZOOM[0],
+      graphAtMax: graphZoom >= SprintHorizon.GRAPH_ZOOM[SprintHorizon.GRAPH_ZOOM.length - 1],
       rowH: 62, barTop: 11, barH: 40,
       dayPx, ganttMinW: 232 + totalDays * dayPx,
-      plannedPts, totalPts, usedPts: plannedPts, teamCap,
-      fillPct, fillColor: fillPct > 100 ? 'oklch(0.6 0.16 27)' : 'oklch(0.66 0.11 155)',
-      showTeamLoad, showRoleLoads, roleLoads,
-      unassignedCount: tickets.length - Object.keys(s.assign).length,
+      plannedLabel: `${plannedPts} of ${totalPts} pts planned`, loads, planRules, tray, guideSteps,
       showFeatures: featureNames.length > 0,
       featureToggles,
       sprintName: this.SPRINT.name, sprintSub,
       planFile: s.planFile, showPlanFile: !!s.planFile,
       undo: this.undo, redo: this.redo, clearAll: this.clearAll, addPerson: this.addPerson,
       autoPlan: this.autoPlan,
-      constraintBadges, constraintCount: String(found.length), constraintCountCls: found.length ? 'cx-hit' : '',
+      constraintBadges, constraintCount: String(found.length),
       constraintGroups: s.constraintsOpen ? this.constraintView(found) : [],
       showConstraints: !!s.constraintsOpen, constraintsExpanded: s.constraintsOpen ? 'true' : 'false',
-      constraintsBorder: s.constraintsOpen ? '#2A2721' : '#E4DFD5',
       toggleConstraints: this.toggleConstraints, resetConstraints: this.resetConstraints,
       modeName: s.autoRun ? PlanModes.MODES.find(m => m.id === s.autoRun.mode).label : 'none yet',
       modeInk: s.autoRun ? '#1B1A17' : '#A29C90',
       modeTitle: s.autoRun
         ? 'The Auto-plan mode this board was planned with. Changing the settings beside it re-plans the board in this mode; tickets you placed by hand keep their teammate.'
         : 'No Auto-plan on this board yet. Changing buffer or switch tax only shifts the tickets already placed.',
-      showGain: !!s.autoRun && s.autoRun.mode === 'default',
-      gainDays: s.autoPlanOpts.switchGainDays, onGainDays: this.onGainDays,
-      bufferDays: (s.scheduleOpts && s.scheduleOpts.taskBufferDays) || 0,
-      taxDays: (s.scheduleOpts && s.scheduleOpts.epicTaxDays) || 0,
-      onBufferDays: (e) => this.onScheduleDays('taskBufferDays', e.target.value),
-      onTaxDays: (e) => this.onScheduleDays('epicTaxDays', e.target.value),
-      savePlan: this.savePlan, loadPlan: this.loadPlan, downloadTickets: this.downloadTickets, savedNote: s.savedAt ? 'Saved ' + s.savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null,
-      undoColor: s.past.length ? '#1B1A17' : '#BDB6A9',
-      redoColor: s.future.length ? '#1B1A17' : '#BDB6A9',
+      openFile: this.openFile, saveProject: this.saveProject, savePlan: this.savePlan, downloadTickets: this.downloadTickets,
+      savedNote: dirty ? '● Unsaved changes' : (s.savedIn ? `Saved in ${s.savedIn}` : 'No changes yet'),
+      savedInk: dirty ? 'oklch(0.52 0.13 55)' : '#6B655A',
+      noUndo: !s.past.length, noRedo: !s.future.length,
       toast: T ? Object.assign({ msg: T.msg, sticky: !!T.sticky }, tone[T.kind] || tone.info) : null,
       dismissToast: this.dismissToast,
-      graphFullscreen: !!s.graphFullscreen,
-      showGantt: !s.graphFullscreen,
-      showSplitBar: !s.graphFullscreen,
-      toggleGraphFullscreen: this.toggleGraphFullscreen,
+      showGraph: s.view !== 'plan',
+      showGantt: s.view !== 'map',
+      showSplitBar: s.view === 'split',
+      showTray: s.view === 'plan' && tray.length > 0 && (!s.guide || this.GUIDE[s.guideStep - 1].id === 'plan'),
+      viewMap: () => this.setView('map'), viewSplit: () => this.setView('split'), viewPlan: () => this.setView('plan'),
+      mapPressed: pressed(s.view === 'map'), splitPressed: pressed(s.view === 'split'), planPressed: pressed(s.view === 'plan'),
+      showGuide: s.guide, noGuide: !s.guide, guidePressed: pressed(s.guide), toggleGuide: this.toggleGuide,
+      menuFile: () => this.toggleMenu('file'), fileOpen: open('file'), showFile: s.menu === 'file',
+      menuLoad: () => this.toggleMenu('load'), loadOpen: open('load'), showLoad: s.menu === 'load',
+      menuRules: () => this.toggleMenu('rules'), rulesOpen: open('rules'), showRules: s.menu === 'rules',
+      menuFeatures: () => this.toggleMenu('features'), featuresOpen: open('features'), showFeatureMenu: s.menu === 'features',
+      featuresLabel: featuresOff ? `Features (${featuresOff} hidden)` : 'Features',
+      menuLegend: () => this.toggleMenu('legend'), legendOpen: open('legend'), showLegend: s.menu === 'legend',
       toggleGraphEdit: this.toggleGraphEdit,
       showCreateTicketBtn: !!s.graphEdit,
       showCreateTicketModal: !!(s.createTicketOpen && draft),
@@ -2960,50 +3204,23 @@ class Component extends DCLogic {
         if (e) { e.stopPropagation(); e.preventDefault(); }
         this.makeGate();
       },
-      editTitle: s.graphEdit ? 'Exit edit mode' : 'Edit estimates and dependencies',
-      editBorder: s.graphEdit ? '#2A2721' : '#E4DFD5',
-      editBg: s.graphEdit ? '#2A2721' : '#FFF',
-      editHover: s.graphEdit ? '#413C33' : '#F7F4EE',
-      editInk: s.graphEdit ? '#FBFAF8' : '#514C43',
-      editKnobTrack: s.graphEdit ? '#FBFAF8' : '#E4DFD5',
-      editKnob: s.graphEdit ? '#2A2721' : '#FFFFFF',
-      editKnobLeft: s.graphEdit ? '11px' : '1px',
+      editPressed: pressed(s.graphEdit), editLabel: s.graphEdit ? 'Done editing' : 'Edit tickets',
       onSplitPointerDown: this.onSplitPointerDown,
-      graphFsTitle: s.graphFullscreen ? 'Exit fullscreen' : 'Expand graph',
-      graphFsIcon: s.graphFullscreen ? '✕' : '⛶',
-      graphSectionFlex: s.graphFullscreen ? '1 1 auto' : `0 0 ${s.graphWidthPx || 640}px`,
+      graphSectionFlex: s.view === 'map' ? '1 1 auto' : `0 0 ${s.graphWidthPx || 640}px`,
       graphSectionBorder: 'none',
-      graphMinW: s.graphFullscreen ? '0' : '0',
+      graphMinW: '0',
       splitBarBg: s.resizingSplit ? '#B5AEA1' : '#EBE7DF',
       splitGripBg: s.resizingSplit ? '#8A857B' : '#D8D2C6',
-      toggleMultiSprint: this.toggleMultiSprint,
       zoomIn: this.zoomIn, zoomOut: this.zoomOut,
       showTeam: !epicAxis, showEpic: epicAxis,
       showTeamAxis: this.showTeamAxis, showEpicAxis: this.showEpicAxis,
       teamPressed: epicAxis ? 'false' : 'true',
       epicPressed: epicAxis ? 'true' : 'false',
-      teamAxisBg: epicAxis ? 'transparent' : '#FFF',
-      teamAxisInk: epicAxis ? '#6B655A' : '#1B1A17',
-      epicAxisBg: epicAxis ? '#FFF' : 'transparent',
-      epicAxisInk: epicAxis ? '#1B1A17' : '#6B655A',
+      rowsHead: epicAxis ? 'Epics and features' : 'People',
       showZoom: multiOn,
       showBands: nVisible > 1,
-      zoomOutColor: dayPx <= SprintHorizon.GANTT_DAY_PX[0] ? '#BDB6A9' : '#514C43',
-      zoomInColor: dayPx >= SprintHorizon.GANTT_DAY_PX[SprintHorizon.GANTT_DAY_PX.length - 1] ? '#BDB6A9' : '#514C43',
-      multiTitle: multiOn ? 'Turn off multi-sprint' : 'Plan across up to 7 sprints',
-      multiBorder: multiOn ? '#2A2721' : '#E4DFD5',
-      multiBg: multiOn ? '#2A2721' : '#FFF',
-      multiHover: multiOn ? '#413C33' : '#F7F4EE',
-      multiInk: multiOn ? '#FBFAF8' : '#514C43',
-      crossLabel: s.scheduleOpts && s.scheduleOpts.crossSprint ? 'on' : 'off',
-      crossBorder: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#2A2721' : '#E4DFD5',
-      crossBg: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#2A2721' : '#FFF',
-      crossHover: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#413C33' : '#F7F4EE',
-      crossInk: s.scheduleOpts && s.scheduleOpts.crossSprint ? '#FBFAF8' : '#514C43',
-      toggleCrossSprint: this.toggleCrossSprint,
-      multiKnobTrack: multiOn ? '#FBFAF8' : '#E4DFD5',
-      multiKnob: multiOn ? '#2A2721' : '#FFFFFF',
-      multiKnobLeft: multiOn ? '11px' : '1px'
+      daysAtMin: dayPx <= SprintHorizon.GANTT_DAY_PX[0],
+      daysAtMax: dayPx >= SprintHorizon.GANTT_DAY_PX[SprintHorizon.GANTT_DAY_PX.length - 1]
     };
   }
 }

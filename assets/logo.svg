@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="ganttor">
+  <path d="M 28 26 Q 28 10 46 10 H 70 A 4 4 0 0 1 74 14 V 22 A 4 4 0 0 1 70 26 Z" fill="#4BB6B4"/>
+  <path d="M 22 26 H 54 A 24 24 0 0 0 31.37 42 H 18 V 30 A 4 4 0 0 1 22 26 Z" fill="#3684C5"/>
+  <path d="M 12 42 H 31.37 A 24 24 0 0 0 31.37 58 H 12 A 4 4 0 0 1 8 54 V 46 A 4 4 0 0 1 12 42 Z" fill="#4BB6B4"/>
+  <path d="M 18 58 H 31.37 A 24 24 0 0 0 54 74 H 22 A 4 4 0 0 1 18 70 Z" fill="#2963DC"/>
+  <path d="M 28 74 H 72 A 4 4 0 0 1 76 78 V 86 A 4 4 0 0 1 72 90 H 46 Q 28 90 28 74 Z" fill="#1B2A3C"/>
+  <path d="M 70 54 H 90 V 70 A 4 4 0 0 1 86 74 H 70 Z" fill="#1B2A3C"/>
+  <rect x="46" y="42" width="44" height="16" rx="4" fill="#2963DC"/>
+  <rect x="51" y="47" width="34" height="6" rx="3" fill="#DCEBFA"/>
+  <rect x="51" y="47" width="22" height="6" rx="3" fill="#4BB6B4"/>
+</svg>
