@@ -19,33 +19,37 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
+// Each of these can come from a flag, or else from a file of that name in the folder ganttor is run from.
+const DATA = { tickets: 'tickets.json', team: 'team.json', plan: 'sprint-plan.json' };
+
 function usage() {
-  console.log(`Usage: node server.js [--team <file>] [--tickets <file>]
+  console.log(`Usage: ganttor [--tickets <file>] [--team <file>] [--plan <file>]
 
-  --team <file>      Serve this file as /data/team.json (default: data/team.json)
-  --tickets <file>   Serve this file as /data/tickets.json (default: data/tickets.json)
+  --tickets <file>   Backlog (default: ./tickets.json, else the sample backlog)
+  --team <file>      Team (default: ./team.json, else the sample team)
+  --plan <file>      Saved plan to open (default: ./sprint-plan.json, if there)
 
-Paths may be absolute or relative to the current working directory.
+Paths may be absolute or relative to the current folder.
 PORT env sets the listen port (default 8000).`);
 }
 
 function parseArgs(argv) {
-  const out = { team: null, tickets: null };
+  const out = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') {
       usage();
       process.exit(0);
     }
-    if (a === '--team' || a === '--tickets') {
+    const name = a.slice(2);
+    if (a.startsWith('--') && Object.prototype.hasOwnProperty.call(DATA, name)) {
       const val = argv[++i];
       if (!val || val.startsWith('-')) {
         console.error(`Missing path after ${a}`);
         usage();
         process.exit(1);
       }
-      if (a === '--team') out.team = val;
-      else out.tickets = val;
+      out[name] = val;
       continue;
     }
     console.error(`Unknown argument: ${a}`);
@@ -66,8 +70,10 @@ function resolveDataFile(label, given) {
 
 const args = parseArgs(process.argv.slice(2));
 const overrides = Object.create(null);
-if (args.team) overrides['/data/team.json'] = resolveDataFile('--team', args.team);
-if (args.tickets) overrides['/data/tickets.json'] = resolveDataFile('--tickets', args.tickets);
+for (const [flag, name] of Object.entries(DATA)) {
+  if (args[flag]) overrides['/data/' + name] = resolveDataFile('--' + flag, args[flag]);
+  else if (fs.existsSync(name)) overrides['/data/' + name] = path.resolve(name);
+}
 
 const vendor = Object.assign(Object.create(null), {
   '/vendor/react.js': path.join(path.dirname(require.resolve('react/package.json')), 'umd', 'react.production.min.js'),
@@ -109,12 +115,8 @@ http
       res.end(data);
     });
   })
-  .listen(PORT, () => {
-    console.log(`ganttor at http://localhost:${PORT}/`);
-    if (overrides['/data/team.json']) {
-      console.log(`  team    ← ${overrides['/data/team.json']}`);
-    }
-    if (overrides['/data/tickets.json']) {
-      console.log(`  tickets ← ${overrides['/data/tickets.json']}`);
-    }
+  // This machine only. The printed address is the numeric one: "localhost" may reach another server on the same port.
+  .listen(PORT, '127.0.0.1', () => {
+    console.log(`ganttor at http://127.0.0.1:${PORT}/`);
+    for (const [url, file] of Object.entries(overrides)) console.log(`  ${path.basename(url)} ← ${file}`);
   });

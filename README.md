@@ -65,24 +65,25 @@ The card shows what a mode gains and what it costs:
 
 ## Try it
 
-Serve the project over HTTP (the app loads JSON via `fetch`). React is served locally from `node_modules`; only Google Fonts uses the network.
+With Node 22.13 or later, in the folder that holds your files:
 
 ```bash
-npm install   # once
-npm start
+npx ganttor
 ```
 
-Optional: point at other local JSON files (paths relative to the current working directory, or absolute). The app still fetches `/data/team.json` and `/data/tickets.json`; the server serves your files at those URLs.
+Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Only your machine can reach it.
+
+ganttor reads `tickets.json`, `team.json` and `sprint-plan.json` from that folder. Without the first two you get the sample backlog and team. Flags point at other files:
 
 ```bash
-node server.js --team t.json --tickets asa.json
-# or
-npm start -- --team t.json --tickets asa.json
+npx ganttor --tickets t.json --team asa.json --plan week-32.json
 ```
 
-Open [http://localhost:8000/](http://localhost:8000/).
+**Save plan** and **Save tickets** download through the browser; move the file into the folder to have it picked up next time.
 
-1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch. With `--team` / `--tickets`, those files are used instead.  
+From a clone: `npm install` once, then `npm start` (flags go after `--`). `PORT` changes the port. React is served locally; only Google Fonts uses the network.
+
+1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch. Your own files replace it, as above.  
 2. Drag a glowing (ready) ticket onto a teammate; click a Gantt bar to unassign.
 3. Click **Auto-plan** to open the diagram. Try gain, buffer, switch tax or Multi-sprint, click a mode to read its card, then **Apply** or **Cancel**. Teammates stay on one epic unless switching finishes at least `gain` days earlier (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). `buffer` and `switch tax` are day counts in the header. One ⌘Z undoes the whole run, and one ⌘Z also undoes a buffer or switch-tax change.
 4. Use **Features** checkboxes to hide a slice (e.g. turn off `3ds`); deps bridge across hidden tickets.  
@@ -163,6 +164,10 @@ CI runs all three on every pull request. Functions that were already over the li
 | `graph-view.js`, `gantt-view.js`, `chrome-view.js`, `plan-diagram.js` | What the screen shows |
 | `app.js` | The component: state, user actions, messages |
 | `runtime.js` | Template renderer (`<x-dc>`, `<sc-if>`, `<sc-for>`, React 18) |
+
+## Releasing
+
+Set the new version with `npm version <x.y.z> --no-git-tag-version`, merge it, then push the tag `v<x.y.z>`. `.github/workflows/publish.yml` runs the checks and publishes to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored.
 
 ## License
 
