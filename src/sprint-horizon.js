@@ -147,14 +147,15 @@
   }
 
   // The start must fall inside [sprintStart, sprintEnd). The end may run to `limit` (sprintEnd unless sprints may be crossed).
-  function placeInSprint(cursor, dur, blocked, busy, sprintStart, sprintEnd, limit) {
+  // `buffer` holds the person too, so it must fit before their next ticket, but it may run past the sprint end.
+  function placeInSprint(cursor, dur, buffer, blocked, busy, sprintStart, sprintEnd, limit) {
     const stop = limit == null ? sprintEnd : limit;
     cursor = Math.max(cursor, sprintStart);
     cursor = skipBlocked(cursor, blocked, stop);
     for (let guard = 0; guard < busy.length + 5; guard++) {
       let moved = false;
       for (const [s, e] of busy) {
-        const end = spanEnd(cursor, dur, blocked);
+        const end = spanEnd(cursor, dur + buffer, blocked);
         if (end <= s + 1e-9) break;
         if (e > cursor) {
           cursor = skipBlocked(e, blocked, stop);
@@ -295,7 +296,7 @@
         if (fit > sprintDays + 1e-9) {
           return { error: `${t.id} needs ${fit} days — a sprint is only ${sprintDays}.`, hint: 'Too long' };
         }
-        const next = placeInSprint(cursor, fit, blocked, busy, sprintStart, sprintEnd, crossLimit);
+        const next = placeInSprint(cursor, fit, bufferDays, blocked, busy, sprintStart, sprintEnd, crossLimit);
         if (next == null) { placed = null; break; }
         const taxNext = taxDaysAt(next);
         if (next > cursor + 1e-9 && taxNext !== taxDays) {
@@ -322,7 +323,7 @@
   const api = {
     MAX_SPRINTS, GANTT_DAY_PX, GRAPH_ZOOM,
     sprintIndex, visibleSprintCount, stepLadder, stepDayPx, stepGraphZoom, sameEndStack, stripLaterSprints, endsPastSprint, planAssignment,
-    blockDaySet, blockedInSprint, effectiveCap, spanEnd,
+    usedInSprint, blockDaySet, blockedInSprint, effectiveCap, spanEnd,
     wholeDays, occupiedDays, partEnds, take
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

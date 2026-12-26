@@ -363,6 +363,18 @@ assertPortions(2, 1, 1);
   assert.deepStrictEqual(src, snapshot);
 }
 
+// Split: both halves keep the ticket's own priority, and a ticket without one still follows its epic.
+{
+  const src = [
+    { id: 'A', epic: 'E', title: 'A', pts: 5, deps: [], priority: 'highest' },
+    { id: 'B', epic: 'E', title: 'B', pts: 5, deps: ['A'] }
+  ];
+  const own = G.splitTicket(src, 'A', SIZES).tickets;
+  assert.deepStrictEqual(own.map(t => [t.id, t.priority]), [['A-1', 'highest'], ['A-2', 'highest'], ['B', undefined]]);
+  const plain = G.splitTicket(src, 'B', SIZES).tickets;
+  assert.ok(plain.filter(t => /^B-/.test(t.id)).every(t => !('priority' in t)));
+}
+
 {
   const src = [{ id: 'A', epic: 'E', title: 'a', pts: 8, deps: [] }];
   const out = G.splitTicket(src, 'NOPE', SIZES);

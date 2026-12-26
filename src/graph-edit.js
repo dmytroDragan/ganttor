@@ -136,10 +136,11 @@
     const features = (Array.isArray(src.features) ? src.features : []).filter(Boolean);
     if (roles.length) row.roles = roles.slice();
     if (features.length) row.features = features.slice();
+    if (src.priority) row.priority = src.priority;
     return row;
   }
 
-  function splitTicket(tickets, id, sizes) {
+  function splitTicket(tickets, id, sizes, gates) {
     const list = tickets || [];
     const idx = list.findIndex(t => t && t.id === id);
     if (idx < 0) return { tickets: list, error: 'Missing ticket' };
@@ -161,7 +162,8 @@
       if (!t.deps || t.deps.indexOf(id) < 0) continue;
       t.deps = t.deps.map(d => (d === id ? secondId : d));
     }
-    return { tickets: next, error: undefined, firstId: firstId, secondId: secondId };
+    const nextGates = (gates || []).map(g => Object.assign({}, g, { deps: (g.deps || []).map(d => (d === id ? secondId : d)) }));
+    return { tickets: next, gates: nextGates, error: undefined, firstId: firstId, secondId: secondId };
   }
 
   function wouldCycle(tickets, parentId, childId, gates) {
@@ -303,20 +305,20 @@
     return cloneTickets(tickets).map(t => (t.id === id ? Object.assign({}, t, { pts: pts }) : t));
   }
 
-  function refreshAssign(assign, people, tickets, planFn, addedDep) {
+  function refreshAssign(assign, people, tickets, planFn, addedDep, gates) {
     const UR = unassignApi();
     const prev = assign || {};
     let kept = {};
     Object.keys(prev).forEach(k => { kept[k] = prev[k]; });
 
     if (addedDep && addedDep.parentId && addedDep.childId && !prev[addedDep.parentId] && prev[addedDep.childId]) {
-      const remove = UR.idsToReturn(addedDep.childId, tickets, prev);
+      const remove = UR.idsToReturn(addedDep.childId, tickets, prev, gates);
       const nextKept = {};
       Object.keys(kept).forEach(k => { if (!remove.has(k)) nextKept[k] = kept[k]; });
       kept = nextKept;
     }
 
-    const ids = UR.orderForRepack(Object.keys(kept), tickets, kept);
+    const ids = UR.orderForRepack(Object.keys(kept), tickets, kept, gates);
     const next = {};
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
@@ -345,6 +347,7 @@
     const sprintOut = { name: sp.name, start: sp.start, days: sp.days };
     if (sp.autoPlan) sprintOut.autoPlan = sp.autoPlan;
     if (sp.schedule) sprintOut.schedule = sp.schedule;
+    if (sp.constraints) sprintOut.constraints = sp.constraints;
     const out = {
       sprint: sprintOut,
       sizes: sizesOut,
