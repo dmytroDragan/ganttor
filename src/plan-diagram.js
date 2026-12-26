@@ -273,7 +273,7 @@
       clearTimeout(timer);
       timer = 0;
       plans = compute(Object.assign({}, set));
-      multiBtn.textContent = `Multi-sprint ${set.multi ? 'on' : 'off'}`;
+      multiBtn.textContent = `Multi sprint ${set.multi ? 'on' : 'off'}`;
       multiBtn.setAttribute('aria-pressed', !!set.multi);
       const left = MODES.map(m => ({ label: m.label, ids: plans.picks[m.id].res.skipped.map(x => x.id) })).filter(m => m.ids.length);
       const n = set.multi ? H.MAX_SPRINTS : 1;

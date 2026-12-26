@@ -162,7 +162,7 @@
 <div style="height:100vh;display:flex;flex-direction:column;font-family:'Instrument Sans',system-ui,sans-serif;background:#FBFAF8;color:#1B1A17;overflow:hidden">
 
   <header class="bar">
-    <div style="display:flex;align-items:center;gap:7px;font-size:18px;font-weight:700;letter-spacing:-0.03em"><img src="./assets/logo.svg" alt="" width="24" height="24" style="display:block">ganttor</div>
+    <div style="display:flex;align-items:center;gap:7px;font-size:18px;font-weight:700;letter-spacing:-0.03em"><img src="./assets/logo.svg" alt="" width="24" height="24" style="display:block">ganttor<span style="font-size:11px;font-weight:500;color:#8A8378;letter-spacing:0">{{ appVersion }}</span></div>
     <div class="pop">
       <button class="btn doc" onClick="{{ menuFile }}" aria-expanded="{{ fileOpen }}" title="Open, save and export">{{ sprintName }} ▾</button>
       <sc-if value="{{ showFile }}" hint-placeholder-val="{{ false }}">
@@ -247,11 +247,15 @@
             <div class="hint">A bigger card means more story points.</div>
           </div></sc-if>
           <sc-if value="{{ g.team }}" hint-placeholder-val="{{ false }}"><div class="step-body">
-            <p>Edit names and points per sprint on the timeline.</p>
+            <p>Choose Edit team to change names, roles and points per sprint on the timeline. Turn on Block days to click days off.</p>
             <sc-for list="{{ loads }}" as="l" hint-placeholder-count="3">
               <div class="load"><span>{{ l.id }}</span><div class="load-bar"><div style="width:{{ l.fillPct }}%;background:{{ l.fillColor }}"></div></div><small>{{ l.planned }} of {{ l.demand }} pts planned<br>room for {{ l.capacity }}</small></div>
             </sc-for>
-            <button class="btn wide" onClick="{{ addPerson }}">+ Add a person</button>
+            <button class="btn wide" onClick="{{ toggleTeamEdit }}" aria-pressed="{{ teamEditPressed }}">{{ teamEditLabel }}</button>
+            <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
+              <button class="btn wide" onClick="{{ toggleBlockEdit }}" aria-pressed="{{ blockEditPressed }}" title="While on, click a day in a teammate's row to block or free it">Block days</button>
+              <button class="btn wide" onClick="{{ addPerson }}">+ Add a person</button>
+            </sc-if>
           </div></sc-if>
           <sc-if value="{{ g.plan }}" hint-placeholder-val="{{ false }}"><div class="step-body">
             <button class="btn main wide" onClick="{{ autoPlan }}">Auto-plan…</button>
@@ -309,7 +313,7 @@
       <div class="pane">
         <b>Ticket map</b>
         <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
-          <button class="btn" onClick="{{ toggleGraphEdit }}" aria-pressed="{{ editPressed }}" title="Change sizes, order and priority">{{ editLabel }}</button>
+          <button class="btn" onClick="{{ toggleGraphEdit }}" aria-pressed="{{ editPressed }}" title="Change sizes, order and priority" aria-label="{{ editLabel }}">{{ editShort }}</button>
           <sc-if value="{{ showCreateTicketBtn }}" hint-placeholder-val="{{ false }}">
             <button class="btn" onClick="{{ openCreateTicket }}">+ New ticket</button>
           </sc-if>
@@ -470,16 +474,20 @@
       <div class="pane">
         <b>Timeline</b>
         <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{ showTeam }}" hint-placeholder-val="{{ true }}">
+              <button class="btn" onClick="{{ toggleTeamEdit }}" aria-pressed="{{ teamEditPressed }}" title="Change names, roles, capacity and blocked days, add or remove teammates" aria-label="{{ teamEditLabel }}">{{ teamEditShort }}</button>
+              <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
+                <button class="btn" onClick="{{ toggleBlockEdit }}" aria-pressed="{{ blockEditPressed }}" title="While on, click a day in a teammate's row to block or free it">Block days</button>
+              </sc-if>
+            </sc-if>
             <span class="seg" role="group" aria-label="Timeline rows">
               <button type="button" onClick="{{ showTeamAxis }}" aria-pressed="{{ teamPressed }}">By person</button>
               <button type="button" onClick="{{ showEpicAxis }}" aria-pressed="{{ epicPressed }}" title="Rows are epics, then features">By epic</button>
             </span>
         </sc-if>
         <span class="bar-gap"></span>
-        <sc-if value="{{ showZoom }}" hint-placeholder-val="{{ false }}">
-          <button class="btn" onClick="{{ zoomOut }}" disabled="{{ daysAtMin }}">Narrower days</button>
-          <button class="btn" onClick="{{ zoomIn }}" disabled="{{ daysAtMax }}">Wider days</button>
-        </sc-if>
+        <button class="btn" onClick="{{ zoomOut }}" disabled="{{ daysAtMin }}" title="Narrower days" aria-label="Zoom out of the timeline">−</button>
+        <button class="btn" onClick="{{ zoomIn }}" disabled="{{ daysAtMax }}" title="Wider days" aria-label="Zoom into the timeline">+</button>
       </div>
      <div style="flex:1 1 auto;min-height:0;overflow:auto">
      <div style="position:relative;min-width:{{ ganttMinW }}px;display:flex;flex-direction:column">
@@ -523,11 +531,28 @@
             <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;overflow:hidden;position:sticky;left:0;z-index:2;display:flex;flex-direction:column;gap:7px;padding:13px 16px 13px 18px;border-right:1px solid #F2EEE7;box-shadow:0 1px 0 #F2EEE7;background:{{ r.rowBg }}">
               <div style="display:flex;align-items:center;gap:8px">
                 <span style="flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:600;color:#fff;background:{{ r.avatarBg }}">{{ r.initials }}</span>
-                <input value="{{ r.name }}" onChange="{{ r.onName }}" spellcheck="false" style="flex:1 1 auto;min-width:0;border:1px solid transparent;border-radius:6px;padding:3px 5px;margin-left:-5px;background:transparent;font-size:12.5px;font-weight:600;color:#1B1A17;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE" style-focus="background:#FFF;border-color:#D8D2C6">
-                <button onClick="{{ r.onRemove }}" title="Remove" style="flex:0 0 auto;width:20px;height:20px;border:none;border-radius:6px;background:transparent;color:#C6BFB2;font-size:13px;line-height:1;cursor:pointer;transition:background .15s,color .15s" style-hover="background:#F4EDEA;color:oklch(0.55 0.17 27)">×</button>
+                <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
+                  <input value="{{ r.name }}" onChange="{{ r.onName }}" aria-label="Name" spellcheck="false" style="flex:1 1 auto;min-width:0;border:1px solid #E4DFD5;border-radius:6px;padding:3px 5px;margin-left:-5px;background:transparent;font-size:12.5px;font-weight:600;color:#1B1A17;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE" style-focus="background:#FFF;border-color:#D8D2C6">
+                  <button onClick="{{ r.onRemove }}" title="Remove" style="flex:0 0 auto;width:20px;height:20px;border:none;border-radius:6px;background:transparent;color:#C6BFB2;font-size:13px;line-height:1;cursor:pointer;transition:background .15s,color .15s" style-hover="background:#F4EDEA;color:oklch(0.55 0.17 27)">×</button>
+                </sc-if>
+                <sc-if value="{{ teamView }}" hint-placeholder-val="{{ true }}">
+                  <span style="flex:1 1 auto;min-width:0;padding:4px 0;font-size:12.5px;font-weight:600;color:#1B1A17;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+                </sc-if>
               </div>
-              <sc-if value="{{ r.rolesLabel }}" hint-placeholder-val="{{ false }}">
-                <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8A857B;padding-left:30px;margin-top:-2px">{{ r.rolesLabel }}</div>
+              <sc-if value="{{ teamView }}" hint-placeholder-val="{{ true }}">
+                <sc-if value="{{ r.rolesLabel }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8A857B;padding-left:30px;margin-top:-2px">{{ r.rolesLabel }}</div>
+                </sc-if>
+              </sc-if>
+              <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
+                <div role="group" aria-label="Roles" title="With no role checked, they can take any ticket" style="display:flex;flex-wrap:wrap;gap:4px 10px;padding-left:30px;margin-top:-2px">
+                  <sc-for list="{{ r.roleOpts }}" as="o" hint-placeholder-count="2">
+                    <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#514C43;cursor:pointer;user-select:none">
+                      <input type="checkbox" checked="{{ o.on }}" onChange="{{ o.onChange }}" style="margin:0;accent-color:#2A2721;cursor:pointer">
+                      {{ o.name }}
+                    </label>
+                  </sc-for>
+                </div>
               </sc-if>
               <sc-for list="{{ r.marks }}" as="m" hint-placeholder-count="0">
                 <div title="{{ m.text }}" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:var(--warn-ink);padding-left:30px;margin-top:-3px"><span style="padding:1px 5px;margin-left:-5px;border-radius:5px;background:var(--warn-bg)">{{ m.label }}</span></div>
@@ -539,11 +564,16 @@
                 <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;color:{{ r.capInk }};white-space:nowrap">{{ r.used }}</span>
                 <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#B5AEA1">/</span>
                 <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;color:#514C43;white-space:nowrap">{{ r.den }}</span>
-                <input type="number" min="0" value="{{ r.cap }}" onChange="{{ r.onCap }}" title="Points per sprint" style="width:38px;border:1px solid transparent;border-radius:6px;padding:2px 3px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;color:#514C43;text-align:right;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE" style-focus="background:#FFF;border-color:#D8D2C6">
+                <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
+                  <input type="number" min="0" value="{{ r.cap }}" onChange="{{ r.onCap }}" title="Points per sprint" style="width:38px;border:1px solid #E4DFD5;border-radius:6px;padding:2px 3px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;color:#514C43;text-align:right;transition:background .15s,border-color .15s" style-hover="background:#F7F4EE" style-focus="background:#FFF;border-color:#D8D2C6">
+                </sc-if>
+                <sc-if value="{{ teamView }}" hint-placeholder-val="{{ true }}">
+                  <span title="Points per sprint" style="padding:3px 4px;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;color:#8A857B">{{ r.cap }}</span>
+                </sc-if>
               </div>
             </div>
 
-            <div onDragOver="{{ r.onDragOver }}" onDragLeave="{{ r.onDragLeave }}" onDrop="{{ r.onDrop }}" style="position:relative;flex:1 1 auto;min-width:0;height:{{ rowH }}px">
+            <div onDragOver="{{ r.onDragOver }}" onDragLeave="{{ r.onDragLeave }}" onDrop="{{ r.onDrop }}" style="position:relative;flex:1 1 auto;min-width:0;min-height:{{ rowH }}px">
               <div style="position:absolute;inset:0;display:flex">
                 <sc-for list="{{ days }}" as="d" hint-placeholder-count="10">
                   <div style="flex:1 0 {{ dayPx }}px;min-width:{{ dayPx }}px;border-left:1px solid {{ d.line }}"></div>
@@ -579,6 +609,10 @@
                 </div>
               </sc-for>
 
+              <sc-for list="{{ r.dayToggles }}" as="d" hint-placeholder-count="0">
+                <button type="button" onClick="{{ d.onClick }}" title="{{ d.label }}" aria-label="{{ d.label }}" aria-pressed="{{ d.pressed }}" style="position:absolute;z-index:1;top:0;bottom:0;left:{{ d.left }}%;width:{{ d.width }}%;padding:0;border:0;background:transparent;cursor:pointer" style-hover="background:rgba(40,34,22,.12)"></button>
+              </sc-for>
+
               <sc-if value="{{ r.preview }}" hint-placeholder-val="{{ false }}">
                 <div style="position:absolute;top:{{ barTop }}px;height:{{ barH }}px;left:{{ r.preview.left }}%;width:{{ r.preview.width }}%;display:flex;align-items:center;justify-content:center;border-radius:9px;pointer-events:none;overflow:hidden;background:{{ r.preview.bg }};border:{{ r.preview.border }};animation:popIn .16s ease both">
                   <sc-if value="{{ r.preview.showHatch }}" hint-placeholder-val="{{ false }}">
@@ -599,14 +633,16 @@
           </div>
         </sc-for>
 
-        <div style="display:flex;align-items:stretch">
-          <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;position:sticky;left:0;z-index:2;padding:12px 18px;border-right:1px solid #F2EEE7;background:#FFFFFF">
-            <button onClick="{{ addPerson }}" style="display:flex;align-items:center;gap:8px;width:100%;padding:9px 11px;border-radius:9px;border:1px dashed #DCD5C8;background:transparent;font-family:inherit;font-size:12px;font-weight:600;color:#8A857B;cursor:pointer;transition:background .15s,border-color .15s,color .15s" style-hover="background:#FAF7F1;border-color:#B5AEA1;color:#514C43">
-              <span style="font-family:'JetBrains Mono',monospace;font-size:13px">+</span> Add teammate
-            </button>
+        <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:stretch">
+            <div style="flex:0 0 232px;width:232px;max-width:232px;min-width:232px;position:sticky;left:0;z-index:2;padding:12px 18px;border-right:1px solid #F2EEE7;background:#FFFFFF">
+              <button onClick="{{ addPerson }}" style="display:flex;align-items:center;gap:8px;width:100%;padding:9px 11px;border-radius:9px;border:1px dashed #DCD5C8;background:transparent;font-family:inherit;font-size:12px;font-weight:600;color:#8A857B;cursor:pointer;transition:background .15s,border-color .15s,color .15s" style-hover="background:#FAF7F1;border-color:#B5AEA1;color:#514C43">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:13px">+</span> Add teammate
+              </button>
+            </div>
+            <div style="flex:1 1 auto"></div>
           </div>
-          <div style="flex:1 1 auto"></div>
-        </div>
+        </sc-if>
         </sc-if>
         <sc-if value="{{ showEpic }}" hint-placeholder-val="{{ false }}">
           <sc-for list="{{ epicRows }}" as="r" hint-placeholder-count="2">

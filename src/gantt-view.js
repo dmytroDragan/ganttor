@@ -136,6 +136,9 @@
       onName: (e) => app.editPerson(p.id, { name: e.target.value }),
       onCap: (e) => app.editPerson(p.id, { cap: Math.max(0, parseInt(e.target.value, 10) || 0) }),
       onRemove: () => app.removePerson(p.id),
+      roleOpts: m.roleCatalog.map(name => ({
+        name, on: (p.roles || []).includes(name), onChange: (e) => app.togglePersonRole(p, name, !!e.target.checked)
+      })),
       onDragOver: (e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
@@ -147,6 +150,19 @@
       },
       onDrop: (e) => { e.preventDefault(); app.drop(p.id); }
     };
+  }
+
+  /** While Block days is on: one button per working day that blocks or frees it. */
+  function dayToggles(m, p, blockedDays, app) {
+    if (!m.state.teamEdit || !m.state.blockEdit) return [];
+    return m.isos.map((iso, i) => {
+      const on = blockedDays.has(i);
+      return {
+        left: (i / m.totalDays) * 100, width: 100 / m.totalDays, pressed: on ? 'true' : 'false',
+        label: `${on ? 'Free' : 'Block'} ${stamp(m.dates[i])} for ${p.name}`,
+        onClick: () => app.changePerson(p.id, { blocks: H.toggleBlockDay(p.blocks, iso) })
+      };
+    });
   }
 
   function personRow(m, p, i, app) {
@@ -161,6 +177,7 @@
       rowBg: rowBg(s.overRow === p.id, hint.blocked), anim: s.shake === p.id ? 'shakeRow .5s ease both' : 'none',
       bars: mine.map(id => barOf(m, id, blockedDays, app)),
       blockWashes: [...blockedDays].map(d => ({ left: share(d), width: share(1) })),
+      dayToggles: dayToggles(m, p, blockedDays, app),
       gaps: m.found.filter(f => f.kind === 'finishGap' && s.assign[f.id].personId === p.id)
         .map(f => ({ badge: f.badge, text: f.text, left: share(f.from), width: share(f.days) })),
       marks: m.shown('person', p.id).map(f => ({ label: '△ ' + f.badge, text: f.text }))

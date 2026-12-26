@@ -65,4 +65,11 @@ const opts = {
   assert.strictEqual(r4.hint, 'Over capacity');
 }
 
+{
+  const week = [{ start: '2026-08-10', end: '2026-08-14' }];
+  assert.deepStrictEqual(H.toggleBlockDay(week, '2026-08-12'), [{ start: '2026-08-10', end: '2026-08-11' }, { start: '2026-08-13', end: '2026-08-14' }]);
+  assert.deepStrictEqual(H.toggleBlockDay(week, '2026-08-10'), [{ start: '2026-08-11', end: '2026-08-14' }]);
+  assert.deepStrictEqual(H.toggleBlockDay([], '2026-08-12'), [{ start: '2026-08-12', end: '2026-08-12' }]);
+  assert.deepStrictEqual(H.toggleBlockDay([{ start: '2026-08-12' }], '2026-08-12'), []);
+}
 console.log('blocks tests ok');

@@ -47,7 +47,7 @@
     const gainOn = !!autoRun && autoRun.mode === 'default';
     const days = (key) => ({ isNum: true, value: sch[key] || 0, onChange: (e) => app.onScheduleDays(key, e.target.value) });
     return [
-      rule({ isCheck: true, label: 'Plan across several sprints', on: multi, onChange: app.toggleMultiSprint, help: multi ? null : 'Work that does not fit moves to the next sprint.' }),
+      rule({ isCheck: true, label: 'Multi sprint', on: multi, onChange: app.toggleMultiSprint, help: multi ? null : 'Work that does not fit moves to the next sprint.' }),
       rule({ isCheck: true, label: 'A ticket may run into the next sprint', on: !!sch.crossSprint, off: !multi, onChange: app.toggleCrossSprint, help: multi ? '(cross sprints)' : 'Needs several sprints. (cross sprints)' }),
       rule(Object.assign({ label: 'Spare days after every ticket', help: 'Room for surprises. Adds time, not points. (buffer)' }, days('taskBufferDays'))),
       rule(Object.assign({ label: 'Extra days when a person changes epic', help: 'Time to get into new work. (switch tax)' }, days('epicTaxDays'))),
@@ -85,17 +85,20 @@
       showGraph: s.view !== 'plan', showGantt: s.view !== 'map', showSplitBar: s.view === 'split',
       graphSectionFlex: s.view === 'map' ? '1 1 auto' : `0 0 ${s.graphWidthPx || 640}px`, graphSectionBorder: 'none', graphMinW: '0',
       splitBarBg: s.resizingSplit ? '#B5AEA1' : '#EBE7DF', splitGripBg: s.resizingSplit ? '#8A857B' : '#D8D2C6',
-      editPressed: pressed(s.graphEdit), editLabel: s.graphEdit ? 'Done editing' : 'Edit tickets',
+      editPressed: pressed(s.graphEdit), editLabel: s.graphEdit ? 'Done editing tickets' : 'Edit tickets', editShort: s.graphEdit ? 'Done' : 'Edit',
       showCreateTicketBtn: !!s.graphEdit
     };
   }
 
   function ganttChrome(m) {
     const epic = m.state.ganttAxis === 'epic';
+    const { teamEdit } = m.state;
     return {
+      teamEdit, teamView: !teamEdit, teamEditPressed: pressed(teamEdit), teamEditLabel: teamEdit ? 'Done editing team' : 'Edit team',
+      blockEditPressed: pressed(teamEdit && m.state.blockEdit),
+      teamEditShort: teamEdit ? 'Done' : 'Edit',
       showTeam: !epic, showEpic: epic, teamPressed: pressed(!epic), epicPressed: pressed(epic),
       rowsHead: epic ? 'Epics and features' : 'People',
-      showZoom: !!m.state.multiSprint,
       daysAtMin: m.dayPx <= H.GANTT_DAY_PX[0], daysAtMax: m.dayPx >= last(H.GANTT_DAY_PX)
     };
   }
@@ -193,7 +196,7 @@
   // Component methods the template binds directly.
   const ACTIONS = [
     'undo', 'redo', 'clearAll', 'addPerson', 'autoPlan', 'toggleConstraints', 'resetConstraints', 'openFile', 'saveProject',
-    'savePlan', 'downloadTickets', 'dismissToast', 'toggleGuide', 'toggleGraphEdit', 'openCreateTicket', 'closeCreateTicket',
+    'savePlan', 'downloadTickets', 'dismissToast', 'toggleGuide', 'toggleGraphEdit', 'toggleTeamEdit', 'toggleBlockEdit', 'openCreateTicket', 'closeCreateTicket',
     'stopCreateTicketBubble', 'submitCreateTicket', 'closeCreatePerson', 'submitCreatePerson', 'onCreatePersonName',
     'onCreateEpic', 'onCreateId', 'onCreateTitle', 'onCreatePts', 'onGraphBgClick', 'onSplitPointerDown',
     'zoomIn', 'zoomOut', 'graphZoomIn', 'graphZoomOut', 'showTeamAxis', 'showEpicAxis'
