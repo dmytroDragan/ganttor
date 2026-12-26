@@ -195,7 +195,7 @@ CI runs all three on every pull request. Functions that were already over the li
 
 ## Releasing
 
-Set the new version with `npm version <x.y.z> --no-git-tag-version`, merge it, then push the tag `v<x.y.z>`. `.github/workflows/publish.yml` runs the checks and publishes to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored.
+Set the new version in the PR with `npm version <x.y.z> --no-git-tag-version`, then merge. On merge to `main`, `.github/workflows/release.yml` creates the tag `v<x.y.z>` and a GitHub Release when that version is not tagged yet, then runs the checks and publishes to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. A merge without a new version does nothing. Pushing a `v*` tag by hand still runs `.github/workflows/publish.yml`.
 
 ## License
 
