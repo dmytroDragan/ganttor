@@ -189,17 +189,10 @@
     return out;
   }
 
+  // A hidden sc-if stays a null slot and an sc-for stays one nested array, so siblings never
+  // change position. Otherwise React moves DOM nodes, which drops their focus, hover and scroll.
   function renderList(R, nodes, scope, prefix) {
-    const out = [];
-    for (let i = 0; i < nodes.length; i++) {
-      const rendered = renderNode(R, nodes[i], scope, `${prefix}-${i}`);
-      if (Array.isArray(rendered)) {
-        for (let j = 0; j < rendered.length; j++) out.push(rendered[j]);
-      } else if (rendered !== null && rendered !== undefined) {
-        out.push(rendered);
-      }
-    }
-    return out;
+    return nodes.map((node, i) => renderNode(R, node, scope, `${prefix}-${i}`));
   }
 
   function renderNode(R, node, scope, key) {

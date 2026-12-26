@@ -7,6 +7,7 @@ const path = require('path');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 8000;
+const ProjectFile = require('./src/project-file.js');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -19,12 +20,14 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
-// Each of these can come from a flag, or else from a file of that name in the folder ganttor is run from.
+// Each of these can come from a flag, the project file, or a file of that name in the folder ganttor is run from.
 const DATA = { tickets: 'tickets.json', team: 'team.json', plan: 'sprint-plan.json' };
+const FLAGS = ['project', ...Object.keys(DATA)];
 
 function usage() {
-  console.log(`Usage: ganttor [--tickets <file>] [--team <file>] [--plan <file>]
+  console.log(`Usage: ganttor [--project <file>] [--tickets <file>] [--team <file>] [--plan <file>]
 
+  --project <file>   Project file holding all three (default: the one *.ganttor.json here)
   --tickets <file>   Backlog (default: ./tickets.json, else the sample backlog)
   --team <file>      Team (default: ./team.json, else the sample team)
   --plan <file>      Saved plan to open (default: ./sprint-plan.json, if there)
@@ -42,7 +45,7 @@ function parseArgs(argv) {
       process.exit(0);
     }
     const name = a.slice(2);
-    if (a.startsWith('--') && Object.prototype.hasOwnProperty.call(DATA, name)) {
+    if (a.startsWith('--') && FLAGS.includes(name)) {
       const val = argv[++i];
       if (!val || val.startsWith('-')) {
         console.error(`Missing path after ${a}`);
@@ -68,17 +71,54 @@ function resolveDataFile(label, given) {
   return file;
 }
 
-const args = parseArgs(process.argv.slice(2));
-const overrides = Object.create(null);
-for (const [flag, name] of Object.entries(DATA)) {
-  if (args[flag]) overrides['/data/' + name] = resolveDataFile('--' + flag, args[flag]);
-  else if (fs.existsSync(name)) overrides['/data/' + name] = path.resolve(name);
+function onlyProjectHere() {
+  const found = fs.readdirSync('.').filter(f => f.endsWith('.ganttor.json'));
+  if (found.length > 1) console.error(`Several project files here. Pick one with --project: ${found.join(', ')}`);
+  return found.length === 1 ? path.resolve(found[0]) : null;
 }
+
+const readParts = (file) => ProjectFile.parts(JSON.parse(fs.readFileSync(file, 'utf8')));
+
+function projectParts(file) {
+  if (!file) return {};
+  let parts = {};
+  try { parts = readParts(file); } catch (_) { /* reported below */ }
+  if (Object.keys(parts).length) return parts;
+  console.error(`Not a ganttor file: ${file}`);
+  process.exit(1);
+}
+
+// What is served instead of the files under data/: { file }, or { file, part } for a part of the project file.
+function dataSources(args) {
+  const project = args.project ? resolveDataFile('--project', args.project) : onlyProjectHere();
+  const inProject = projectParts(project);
+  const out = Object.create(null);
+  for (const [name, fileName] of Object.entries(DATA)) {
+    let source = null;
+    if (args[name]) source = { file: resolveDataFile('--' + name, args[name]) };
+    else if (inProject[name]) source = { file: project, part: name };
+    else if (fs.existsSync(fileName)) source = { file: path.resolve(fileName) };
+    if (source) out['/data/' + fileName] = source;
+  }
+  return out;
+}
+
+const overrides = dataSources(parseArgs(process.argv.slice(2)));
 
 const vendor = Object.assign(Object.create(null), {
   '/vendor/react.js': path.join(path.dirname(require.resolve('react/package.json')), 'umd', 'react.production.min.js'),
   '/vendor/react-dom.js': path.join(path.dirname(require.resolve('react-dom/package.json')), 'umd', 'react-dom.production.min.js'),
 });
+
+// Read again on each request, so a reload shows what was last saved.
+function sendPart(res, { file, part }) {
+  let body;
+  try {
+    body = JSON.stringify(readParts(file)[part]);
+  } catch (_) { /* reported below */ }
+  res.writeHead(body ? 200 : 500, { 'Content-Type': TYPES['.json'] });
+  res.end(body || 'Error');
+}
 
 http
   .createServer((req, res) => {
@@ -90,11 +130,13 @@ http
       res.end('Bad request');
       return;
     }
-    const override = overrides[urlPath] || vendor[urlPath];
-    let file;
-    if (override) {
-      file = override;
-    } else {
+    const override = overrides[urlPath];
+    if (override && override.part) {
+      sendPart(res, override);
+      return;
+    }
+    let file = override ? override.file : vendor[urlPath];
+    if (!file) {
       let rel = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
       if (rel === path.sep || rel === '.') rel = 'index.html';
       file = path.join(ROOT, rel);
@@ -118,5 +160,5 @@ http
   // This machine only. The printed address is the numeric one: "localhost" may reach another server on the same port.
   .listen(PORT, '127.0.0.1', () => {
     console.log(`ganttor at http://127.0.0.1:${PORT}/`);
-    for (const [url, file] of Object.entries(overrides)) console.log(`  ${path.basename(url)} ← ${file}`);
+    for (const [url, { file }] of Object.entries(overrides)) console.log(`  ${path.basename(url)} ← ${file}`);
   });

@@ -20,98 +20,100 @@
   const fillColor = (pct) => (pct > 100 ? 'oklch(0.6 0.16 27)' : 'oklch(0.66 0.11 155)');
   const checked = (e) => !!(e && e.target && e.target.checked);
   const last = (xs) => xs[xs.length - 1];
-  const zoomInk = (atEnd) => (atEnd ? '#BDB6A9' : '#514C43');
-
-  /** An on/off button: dark when on. Keys are prefixed, e.g. multiBg. */
-  function toggle(prefix, on) {
-    return {
-      [prefix + 'Border']: on ? '#2A2721' : '#E4DFD5',
-      [prefix + 'Bg']: on ? '#2A2721' : '#FFF',
-      [prefix + 'Hover']: on ? '#413C33' : '#F7F4EE',
-      [prefix + 'Ink']: on ? '#FBFAF8' : '#514C43'
-    };
-  }
-
-  function knob(prefix, on) {
-    return Object.assign(toggle(prefix, on), {
-      [prefix + 'KnobTrack']: on ? '#FBFAF8' : '#E4DFD5',
-      [prefix + 'Knob']: on ? '#2A2721' : '#FFFFFF',
-      [prefix + 'KnobLeft']: on ? '11px' : '1px'
-    });
-  }
+  const pressed = (on) => (on ? 'true' : 'false');
 
   function loads(m) {
     const { assign, people } = m.state;
-    const plannedPts = Object.keys(assign).reduce((n, id) => n + m.ticketOf(id).pts, 0);
-    const teamCap = people.reduce((n, p) => n + m.capOf(p), 0);
-    const fillPct = teamCap ? Math.min(100, (plannedPts / teamCap) * 100) : 0;
-    const perRole = m.roleCatalog.length > 1;
+    const planned = Object.keys(assign).reduce((n, id) => n + m.ticketOf(id).pts, 0);
+    const demand = m.tickets.reduce((n, t) => n + t.pts, 0);
+    const capacity = people.reduce((n, p) => n + m.capOf(p), 0);
+    const fillPct = capacity ? Math.min(100, (planned / capacity) * 100) : 0;
+    const rows = m.roleCatalog.length > 1
+      ? RoleLoad.summarize(m.roleCatalog, people, m.tickets, assign, m.capOf)
+      : [{ id: 'team', planned, demand, capacity, fillPct }];
     return {
-      plannedPts, usedPts: plannedPts, teamCap, totalPts: m.tickets.reduce((n, t) => n + t.pts, 0),
-      fillPct, fillColor: fillColor(fillPct),
-      showTeamLoad: !perRole, showRoleLoads: perRole,
-      roleLoads: !perRole ? [] : RoleLoad.summarize(m.roleCatalog, people, m.tickets, assign, m.capOf)
-        .map(r => Object.assign({}, r, { fillColor: fillColor(r.fillPct) })),
-      unassignedCount: m.tickets.length - Object.keys(assign).length
+      plannedLabel: `${planned} of ${demand} pts planned`,
+      loads: rows.map(r => Object.assign({}, r, { fillColor: fillColor(r.fillPct) }))
     };
   }
 
-  function mode(m, app) {
-    const { autoRun, autoPlanOpts } = m.state;
+  const rule = (o) => Object.assign({ help: null, isCheck: false, isNum: false, on: false, off: false, value: 0, step: 1, cls: o.off ? 'rule off' : 'rule' }, o);
+
+  /** The rows of Plan settings, shown in the header menu and in the Guide. */
+  function planRules(m, app) {
+    const { scheduleOpts, multiSprint, autoRun, autoPlanOpts } = m.state;
+    const sch = scheduleOpts || {};
+    const multi = !!multiSprint;
+    const gainOn = !!autoRun && autoRun.mode === 'default';
+    const days = (key) => ({ isNum: true, value: sch[key] || 0, onChange: (e) => app.onScheduleDays(key, e.target.value) });
+    return [
+      rule({ isCheck: true, label: 'Plan across several sprints', on: multi, onChange: app.toggleMultiSprint, help: multi ? null : 'Work that does not fit moves to the next sprint.' }),
+      rule({ isCheck: true, label: 'A ticket may run into the next sprint', on: !!sch.crossSprint, off: !multi, onChange: app.toggleCrossSprint, help: multi ? '(cross sprints)' : 'Needs several sprints. (cross sprints)' }),
+      rule(Object.assign({ label: 'Spare days after every ticket', help: 'Room for surprises. Adds time, not points. (buffer)' }, days('taskBufferDays'))),
+      rule(Object.assign({ label: 'Extra days when a person changes epic', help: 'Time to get into new work. (switch tax)' }, days('epicTaxDays'))),
+      rule({ isNum: true, step: 0.5, off: !gainOn, label: 'Change epic only if it finishes this many days sooner', help: gainOn ? '(gain)' : 'Used by Auto-plan in Default mode. (gain)', value: autoPlanOpts.switchGainDays, onChange: app.onGainDays })
+    ];
+  }
+
+  function mode(m) {
+    const { autoRun } = m.state;
     return {
       modeName: autoRun ? PM.MODES.find(x => x.id === autoRun.mode).label : 'none yet',
       modeInk: autoRun ? '#1B1A17' : '#A29C90',
       modeTitle: autoRun
         ? 'The Auto-plan mode this board was planned with. Changing the settings beside it re-plans the board in this mode; tickets you placed by hand keep their teammate.'
-        : 'No Auto-plan on this board yet. Changing buffer or switch tax only shifts the tickets already placed.',
-      showGain: !!autoRun && autoRun.mode === 'default',
-      gainDays: autoPlanOpts.switchGainDays, onGainDays: app.onGainDays
+        : 'No Auto-plan on this board yet. Changing buffer or switch tax only shifts the tickets already placed.'
     };
   }
 
-  function schedule(m, app) {
-    const { scheduleOpts, multiSprint } = m.state;
-    const sch = scheduleOpts || {};
-    return Object.assign({
-      bufferDays: sch.taskBufferDays || 0, taxDays: sch.epicTaxDays || 0,
-      onBufferDays: (e) => app.onScheduleDays('taskBufferDays', e.target.value),
-      onTaxDays: (e) => app.onScheduleDays('epicTaxDays', e.target.value),
-      multiTitle: multiSprint ? 'Turn off multi-sprint' : 'Plan across up to 7 sprints',
-      crossLabel: sch.crossSprint ? 'on' : 'off'
-    }, knob('multi', !!multiSprint), toggle('cross', !!sch.crossSprint));
+  function features(m, app) {
+    const toggles = FF.listFeatures(m.source.tickets).map(name => ({
+      name, on: m.state.featureFlags[name] !== false, onChange: (e) => app.setFeatureFlag(name, checked(e))
+    }));
+    const off = toggles.filter(f => !f.on).length;
+    return {
+      showFeatures: toggles.length > 0, featureToggles: toggles,
+      featuresLabel: off ? `Features (${off} hidden)` : 'Features'
+    };
   }
 
-  function graphChrome(m, app) {
+  function graphChrome(m) {
     const s = m.state;
     const zoom = s.graphZoom || 1;
-    const full = !!s.graphFullscreen;
-    const features = FF.listFeatures(m.source.tickets);
-    return Object.assign({
-      showFeatures: features.length > 0,
-      featureToggles: features.map(name => ({
-        name, on: s.featureFlags[name] !== false, onChange: (e) => app.setFeatureFlag(name, checked(e))
-      })),
-      graphZoomOutColor: zoomInk(zoom <= H.GRAPH_ZOOM[0]), graphZoomInColor: zoomInk(zoom >= last(H.GRAPH_ZOOM)),
-      graphFullscreen: full, showGantt: !full, showSplitBar: !full,
-      graphFsTitle: full ? 'Exit fullscreen' : 'Expand graph', graphFsIcon: full ? '✕' : '⛶',
-      graphSectionFlex: full ? '1 1 auto' : `0 0 ${s.graphWidthPx || 640}px`, graphSectionBorder: 'none', graphMinW: '0',
+    return {
+      graphAtMin: zoom <= H.GRAPH_ZOOM[0], graphAtMax: zoom >= last(H.GRAPH_ZOOM),
+      showGraph: s.view !== 'plan', showGantt: s.view !== 'map', showSplitBar: s.view === 'split',
+      graphSectionFlex: s.view === 'map' ? '1 1 auto' : `0 0 ${s.graphWidthPx || 640}px`, graphSectionBorder: 'none', graphMinW: '0',
       splitBarBg: s.resizingSplit ? '#B5AEA1' : '#EBE7DF', splitGripBg: s.resizingSplit ? '#8A857B' : '#D8D2C6',
-      editTitle: s.graphEdit ? 'Exit edit mode' : 'Edit estimates and dependencies',
+      editPressed: pressed(s.graphEdit), editLabel: s.graphEdit ? 'Done editing' : 'Edit tickets',
       showCreateTicketBtn: !!s.graphEdit
-    }, knob('edit', !!s.graphEdit));
+    };
   }
 
   function ganttChrome(m) {
     const epic = m.state.ganttAxis === 'epic';
-    const axis = (prefix, on) => ({
-      [prefix + 'Pressed']: on ? 'true' : 'false',
-      [prefix + 'AxisBg']: on ? '#FFF' : 'transparent',
-      [prefix + 'AxisInk']: on ? '#1B1A17' : '#6B655A'
+    return {
+      showTeam: !epic, showEpic: epic, teamPressed: pressed(!epic), epicPressed: pressed(epic),
+      rowsHead: epic ? 'Epics and features' : 'People',
+      showZoom: !!m.state.multiSprint,
+      daysAtMin: m.dayPx <= H.GANTT_DAY_PX[0], daysAtMax: m.dayPx >= last(H.GANTT_DAY_PX)
+    };
+  }
+
+  /** The view switch and the menus: which is open, and what each button does. */
+  function menus(m, app) {
+    const { view: shown, menu } = m.state;
+    const out = {};
+    ['map', 'split', 'plan'].forEach(v => {
+      out[v + 'Pressed'] = pressed(shown === v);
+      out['view' + v[0].toUpperCase() + v.slice(1)] = () => app.setView(v);
     });
-    return Object.assign({
-      showTeam: !epic, showEpic: epic, showZoom: !!m.state.multiSprint,
-      zoomOutColor: zoomInk(m.dayPx <= H.GANTT_DAY_PX[0]), zoomInColor: zoomInk(m.dayPx >= last(H.GANTT_DAY_PX))
-    }, axis('team', !epic), axis('epic', epic));
+    [['file', 'showFile'], ['load', 'showLoad'], ['rules', 'showRules'], ['features', 'showFeatureMenu'], ['legend', 'showLegend']].forEach(([name, show]) => {
+      out['menu' + name[0].toUpperCase() + name.slice(1)] = () => app.toggleMenu(name);
+      out[name + 'Open'] = pressed(menu === name);
+      out[show] = menu === name;
+    });
+    return out;
   }
 
   function constraintRow(m, k, app) {
@@ -136,8 +138,8 @@
     const open = !!m.state.constraintsOpen;
     const groups = [['map', 'On the map'], ['plan', 'In the plan']];
     return {
-      constraintCount: String(m.found.length), constraintCountCls: m.found.length ? 'cx-hit' : '',
-      showConstraints: open, constraintsExpanded: open ? 'true' : 'false', constraintsBorder: open ? '#2A2721' : '#E4DFD5',
+      constraintCount: String(m.found.length),
+      showConstraints: open, constraintsExpanded: pressed(open),
       constraintGroups: !open ? [] : groups.map(([id, label]) => ({
         label, rows: C.KINDS.filter(k => k.group === id).map(k => constraintRow(m, k, app))
       }))
@@ -176,30 +178,32 @@
     };
   }
 
-  function status(m) {
-    const { toast, savedAt, past, future, planFile } = m.state;
+  function status(m, app) {
+    const { toast, savedIn, past, future, planFile } = m.state;
+    const dirty = app.isDirty();
     return {
       planFile, showPlanFile: !!planFile,
-      savedNote: savedAt ? 'Saved ' + savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null,
-      undoColor: past.length ? '#1B1A17' : '#BDB6A9', redoColor: future.length ? '#1B1A17' : '#BDB6A9',
+      savedNote: dirty ? '● Unsaved changes' : (savedIn ? `Saved in ${savedIn}` : 'No changes yet'),
+      savedInk: dirty ? 'oklch(0.52 0.13 55)' : '#6B655A',
+      noUndo: !past.length, noRedo: !future.length,
       toast: toast ? Object.assign({ msg: toast.msg, sticky: !!toast.sticky }, TONE[toast.kind] || TONE.info) : null
     };
   }
 
   // Component methods the template binds directly.
   const ACTIONS = [
-    'undo', 'redo', 'clearAll', 'addPerson', 'autoPlan', 'toggleConstraints', 'resetConstraints', 'savePlan', 'loadPlan',
-    'downloadTickets', 'dismissToast', 'toggleGraphFullscreen', 'toggleGraphEdit', 'openCreateTicket', 'closeCreateTicket',
+    'undo', 'redo', 'clearAll', 'addPerson', 'autoPlan', 'toggleConstraints', 'resetConstraints', 'openFile', 'saveProject',
+    'savePlan', 'downloadTickets', 'dismissToast', 'toggleGuide', 'toggleGraphEdit', 'openCreateTicket', 'closeCreateTicket',
     'stopCreateTicketBubble', 'submitCreateTicket', 'closeCreatePerson', 'submitCreatePerson', 'onCreatePersonName',
     'onCreateEpic', 'onCreateId', 'onCreateTitle', 'onCreatePts', 'onGraphBgClick', 'onSplitPointerDown',
-    'toggleMultiSprint', 'toggleCrossSprint', 'zoomIn', 'zoomOut', 'graphZoomIn', 'graphZoomOut', 'showTeamAxis', 'showEpicAxis'
+    'zoomIn', 'zoomOut', 'graphZoomIn', 'graphZoomOut', 'showTeamAxis', 'showEpicAxis'
   ];
 
   function view(m, app) {
     const actions = {};
     ACTIONS.forEach(name => { actions[name] = app[name]; });
-    return Object.assign(actions, loads(m), mode(m, app), schedule(m, app), graphChrome(m, app), ganttChrome(m),
-      constraints(m, app), createTicket(m, app), createPerson(m, app), status(m));
+    return Object.assign(actions, loads(m), { planRules: planRules(m, app) }, mode(m), features(m, app), graphChrome(m),
+      ganttChrome(m), menus(m, app), constraints(m, app), createTicket(m, app), createPerson(m, app), status(m, app));
   }
 
   const api = { view };

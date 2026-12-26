@@ -68,3 +68,30 @@ test('other machines cannot reach the server', { skip: !outside && 'no network i
     http.get({ host: outside.address, port, path: '/' }, resolve).on('error', reject);
   }), /ECONNREFUSED/);
 });
+
+const project = (tickets) => JSON.stringify({ ganttor: 1, tickets: { tickets: [tickets] }, team: { team: [{ name: 'Ann' }] }, plan: { gantt: [] } });
+
+test('the one project file in the folder is served as its parts, fresh on every request', async (t) => {
+  const cwd = folder(t, { 'sprint-1.ganttor.json': project('first'), 'tickets.json': '"loose"' });
+  const { port, stop } = await startServer({ cwd });
+  t.after(stop);
+  const part = async (name) => JSON.parse(await get(port, '/data/' + name));
+  assert.deepStrictEqual(await part('tickets.json'), { tickets: ['first'] });
+  assert.deepStrictEqual(await part('team.json'), { team: [{ name: 'Ann' }] });
+  assert.deepStrictEqual(await part('sprint-plan.json'), { gantt: [] });
+
+  fs.writeFileSync(path.join(cwd, 'sprint-1.ganttor.json'), project('saved again'));
+  assert.deepStrictEqual(await part('tickets.json'), { tickets: ['saved again'] });
+});
+
+test('a flag wins over the project file, and two project files are left to --project', async (t) => {
+  const cwd = folder(t, { 'a.ganttor.json': project('a'), 'b.ganttor.json': project('b'), 'mine.json': '"flag"' });
+  const none = await startServer({ cwd });
+  t.after(none.stop);
+  assert.strictEqual(await get(none.port, '/data/tickets.json'), sample('tickets.json'));
+
+  const named = await startServer({ cwd, args: ['--project', 'b.ganttor.json', '--team', 'mine.json'] });
+  t.after(named.stop);
+  assert.deepStrictEqual(JSON.parse(await get(named.port, '/data/tickets.json')), { tickets: ['b'] });
+  assert.strictEqual(await get(named.port, '/data/team.json'), '"flag"');
+});

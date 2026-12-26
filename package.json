@@ -1,6 +1,6 @@
 {
   "name": "ganttor",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "Local sprint planner with a dependency graph and team Gantt board",
   "license": "MIT",
   "repository": {
@@ -14,6 +14,8 @@
     "server.js",
     "index.html",
     "src/",
+    "assets/logo.svg",
+    "assets/logo-dark.svg",
     "data/tickets.json",
     "data/team.json"
   ],

@@ -1,6 +1,6 @@
 /**
  * The page's component: state, user actions and messages. What an action does to the plan is in board.js,
- * the files are in plan-file.js, and what the template shows is in graph-view.js, gantt-view.js and chrome-view.js.
+ * the files are in plan-file.js, and what the template shows is in graph-view.js, gantt-view.js, guide-view.js and chrome-view.js.
  */
 (function (root) {
   root.GanttorApp = (DCLogic) => class Component extends DCLogic {
@@ -53,8 +53,11 @@
       assign: {},
       past: [], future: [],
       toast: null, dragId: null, overRow: null, hover: null, shake: null,
-      source: 'built-in sample data', planFile: null, savedAt: null,
-      graphFullscreen: false,
+      source: 'built-in sample data', planFile: null,
+      view: 'split', // 'map' | 'split' | 'plan'
+      menu: null, // the open menu in the header or a pane
+      guide: false,
+      guideStep: 1,
       graphWidthPx: 640,
       resizingSplit: false,
       multiSprint: false,
@@ -96,6 +99,7 @@
           this.applyPlan(plan, 'sprint-plan.json');
         }
       } catch (_) { /* optional — absent or unreadable plan is fine */ }
+      this.markSaved();
       this.warnIfCycles();
       this.forceUpdate();
     }
@@ -116,25 +120,118 @@
       this.setState({ people: d.people });
     }
 
-    loadPlan = () => {
+    openFile = () => {
+      this.setState({ menu: null });
       const input = document.createElement('input');
       input.type = 'file';
+      input.multiple = true;
       input.accept = 'application/json,.json';
-      input.onchange = () => {
-        const file = input.files && input.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          let data;
-          try { data = JSON.parse(reader.result); }
-          catch (err) { this.say('error', 'That file is not valid JSON'); return; }
-          this.applyPlan(data, file.name);
-        };
-        reader.onerror = () => this.say('error', 'Could not read that file');
-        reader.readAsText(file);
-      };
+      input.onchange = () => this.openFiles([...input.files]);
       input.click();
     };
+
+    /** Which parts the chosen files hold, and the names of those that are not ganttor files. */
+    async readFiles(files) {
+      const got = {}, bad = [];
+      for (const f of files) {
+        let parts = {};
+        try { parts = ProjectFile.parts(JSON.parse(await f.text())); } catch (_) { /* reported below */ }
+        if (!Object.keys(parts).length) bad.push(f.name);
+        Object.assign(got, parts);
+      }
+      return { got, bad };
+    }
+
+    // Any mix of project, tickets, team and plan files. New tickets or a new team start a fresh history;
+    // a plan on its own is one undo step.
+    async openFiles(files) {
+      if (!files.length) return;
+      const { got, bad } = await this.readFiles(files);
+      if (bad.length) { this.say('error', `Not a ganttor file: ${bad.join(', ')}`); return; }
+      const name = files.map(f => f.name).join(', ');
+      if (!got.tickets && !got.team) this.applyPlan(got.plan, name);
+      else if (!this.openFresh(got, name)) return;
+      this._file = null;
+      this.setState({ savedIn: null });
+      this.markSaved();
+      this.warnIfCycles();
+    }
+
+    /** New tickets or a new team. Returns false when the user keeps their unsaved changes instead. */
+    openFresh(got, name) {
+      if (this.isDirty() && !window.confirm(`Open ${name}? Your unsaved changes will be lost.`)) return false;
+      const plan = got.plan || this.keptPlan(!!got.team);
+      if (got.tickets) this.useBacklog(PlanFile.readBacklog(got.tickets, this.SPRINT));
+      if (got.team) this.useTeam(PlanFile.readTeam(got.team));
+      this.setState({ assign: {}, featureFlags: {}, autoRun: null, pendingParent: null, source: name, planFile: null });
+      this.say('ok', `Opened ${name}`);
+      if (plan) this.applyPlan(plan, name);
+      if (plan && !got.plan) {
+        this.setState({ planFile: null });
+        if (this.state.toast.kind === 'ok') this.say('ok', `Opened ${name} · the plan stays`);
+      }
+      this.setState({ past: [], future: [] });
+      return true;
+    }
+
+    /** The current board as a plan, to lay over newly opened tickets or people where they still exist. */
+    keptPlan(newTeam) {
+      const cur = this.planData();
+      if (!cur.gantt.length) return null;
+      return {
+        gantt: cur.gantt, capacityPlan: newTeam ? [] : cur.capacityPlan, featureFlags: cur.featureFlags,
+        sprint: { multiSprint: cur.sprint.multiSprint, crossSprint: cur.sprint.crossSprint }
+      };
+    }
+
+    planData() {
+      return PlanFile.writePlan(this.board(), this.SPRINT, this.rules());
+    }
+
+    // The settings the board was planned with go along, so the plan reopens as it was.
+    projectData() {
+      const s = this.state;
+      const sprint = Object.assign({}, this.SPRINT, {
+        constraints: s.constraints,
+        autoPlan: Object.assign({}, this.SPRINT.autoPlan, s.autoPlanOpts),
+        schedule: { taskBufferDays: s.scheduleOpts.taskBufferDays || 0, epicTaxDays: s.scheduleOpts.epicTaxDays || 0 }
+      });
+      return ProjectFile.build({
+        tickets: GraphEdit.exportTickets(sprint, this.SIZES, this.EPICS, this.TICKETS, this.GATES),
+        team: { roles: this.ROLE_CATALOG, team: s.people.map(p => ({ id: p.id, name: p.name, roles: p.roles, capacity: p.cap, blocks: p.blocks })) },
+        plan: this.planData()
+      });
+    }
+
+    markSaved() { this._saved = JSON.stringify(this.projectData()); this.forceUpdate(); }
+    isDirty() { return this._saved != null && this._saved !== JSON.stringify(this.projectData()); }
+
+    // Where the browser can write files, the first Save asks for a place and later ones update that file. Elsewhere it downloads.
+    saveProject = async () => {
+      this.setState({ menu: null });
+      const data = this.projectData();
+      let name = ProjectFile.fileName(this.SPRINT.name);
+      if (window.showSaveFilePicker) {
+        try {
+          name = await this.writeProject(name, data);
+        } catch (err) {
+          if (err.name !== 'AbortError') this.say('error', `Could not save: ${err.message}`);
+          return;
+        }
+      } else this.download(name, data);
+      this._saved = JSON.stringify(data);
+      this.setState({ savedIn: name });
+      this.say('ok', `Saved ${name}`);
+    };
+
+    async writeProject(suggestedName, data) {
+      const file = this._file || await window.showSaveFilePicker({ suggestedName, types: [{ description: 'ganttor project', accept: { 'application/json': ['.json'] } }] });
+      const out = await file.createWritable();
+      await out.write(JSON.stringify(data, null, 2));
+      await out.close();
+      this._file = file;
+      return file.name;
+    }
 
     applyPlan(data, filename) {
       const r = PlanFile.readPlan(data, this.board(), this.SPRINT, (sprint) => this.rules(sprint));
@@ -142,17 +239,17 @@
       this.SPRINT = r.sprint;
       this.nextPid = this.maxNextPid(r.patch.people);
       this.commit(() => r.patch);
-      this.setState({ planFile: filename, savedAt: null });
+      this.setState({ planFile: filename });
       const n = Object.keys(r.patch.assign).length;
       this.say(r.skipped.length || r.gone.length ? 'warn' : 'ok',
         `Loaded ${n} scheduled ticket${n === 1 ? '' : 's'} from ${filename}${r.skipped.length ? ` · skipped ${r.skipped.join(', ')}` : ''}${r.gone.length ? ` · no longer fit: ${r.gone.join(', ')}` : ''}`);
     }
 
     savePlan = () => {
-      const out = PlanFile.writePlan(this.board(), this.SPRINT, this.rules());
-      this.download('sprint-plan.json', out);
-      this.setState({ savedAt: new Date() });
-      this.say('ok', `Saved sprint-plan.json — ${out.gantt.length} scheduled ticket${out.gantt.length === 1 ? '' : 's'}`);
+      const plan = this.planData(), n = plan.gantt.length;
+      this.download('sprint-plan.json', Object.assign({ generatedAt: new Date().toISOString() }, plan));
+      this.setState({ menu: null });
+      this.say('ok', `Exported sprint-plan.json — ${n} scheduled ticket${n === 1 ? '' : 's'}`);
     };
 
     download(name, json) {
@@ -168,50 +265,55 @@
     componentDidMount() {
       this.loadData().catch(() => this.setState({ source: 'built-in sample data (load failed)' }));
       this._key = (e) => {
-        if (e.key === 'Escape') {
-          if (this.state.createTicketOpen) {
-            e.preventDefault();
-            this.closeCreateTicket();
-            return;
-          }
-          if (this.state.createPersonOpen) {
-            e.preventDefault();
-            this.closeCreatePerson();
-            return;
-          }
-          if (this.state.constraintsOpen) {
-            e.preventDefault();
-            this.toggleConstraints();
-            return;
-          }
-          if (this.state.pendingParent) {
-            e.preventDefault();
-            this.setState({ pendingParent: null });
-            return;
-          }
-          if (this.state.graphFullscreen) {
-            e.preventDefault();
-            this.setState({ graphFullscreen: false });
-          }
-          return;
-        }
-        const meta = e.metaKey || e.ctrlKey;
-        if (!meta || e.key.toLowerCase() !== 'z') return;
-        const t = e.target;
-        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-        e.preventDefault();
-        if (e.shiftKey) this.redo(); else this.undo();
+        if (e.key === 'Escape') { this.onEscape(e); return; }
+        this.onShortcut(e);
       };
       window.addEventListener('keydown', this._key);
-      this._onResize = () => { if (this.state.graphFullscreen) this.forceUpdate(); };
+      this._closeMenu = (e) => { if (this.state.menu && !e.target.closest('.pop')) this.setState({ menu: null }); };
+      document.addEventListener('pointerdown', this._closeMenu);
+      const hasFiles = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+      this._fileOver = (e) => { if (hasFiles(e)) e.preventDefault(); };
+      this._fileDrop = (e) => { if (hasFiles(e)) { e.preventDefault(); this.openFiles([...e.dataTransfer.files]); } };
+      window.addEventListener('dragover', this._fileOver);
+      window.addEventListener('drop', this._fileDrop);
+      this._onResize = () => { if (this.state.view === 'map') this.forceUpdate(); };
       window.addEventListener('resize', this._onResize);
     }
     componentWillUnmount() {
       window.removeEventListener('keydown', this._key);
       window.removeEventListener('resize', this._onResize);
+      document.removeEventListener('pointerdown', this._closeMenu);
+      window.removeEventListener('dragover', this._fileOver);
+      window.removeEventListener('drop', this._fileDrop);
       this.endSplitDrag(true);
       clearTimeout(this._tt);
       clearTimeout(this._st);
+    }
+
+    /** Escape closes the topmost thing that is open. */
+    onEscape(e) {
+      const s = this.state;
+      const open = [
+        [s.menu, () => this.setState({ menu: null })],
+        [s.createTicketOpen, () => this.closeCreateTicket()],
+        [s.createPersonOpen, () => this.closeCreatePerson()],
+        [s.constraintsOpen, () => this.toggleConstraints()],
+        [s.pendingParent, () => this.setState({ pendingParent: null })],
+        [s.view !== 'split' && !s.guide, () => this.setView('split')]
+      ].find(([is]) => is);
+      if (!open) return;
+      e.preventDefault();
+      open[1]();
+    }
+
+    onShortcut(e) {
+      const meta = e.metaKey || e.ctrlKey;
+      if (meta && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); this.saveProject(); return; }
+      if (!meta || e.key.toLowerCase() !== 'z') return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      e.preventDefault();
+      if (e.shiftKey) this.redo(); else this.undo();
     }
 
     clampGraphWidth(px, rowW, barW = 6, gMin = 280, tMin = 320) {
@@ -243,7 +345,6 @@
     _onSplitUp = () => { this.endSplitDrag(); };
 
     onSplitPointerDown = (e) => {
-      if (this.state.graphFullscreen) return;
       e.preventDefault();
       const row = typeof document !== 'undefined' ? document.getElementById('main-split') : null;
       if (!row) return;
@@ -432,10 +533,32 @@
       this.travel('future', 'past', 'Redone');
     };
 
-    toggleGraphFullscreen = () => {
-      this.setState(s => ({ graphFullscreen: !s.graphFullscreen }), () => {
-        requestAnimationFrame(() => this.forceUpdate());
-      });
+    // The map stretches to its measured width, so it needs a second pass once the new layout is on screen.
+    setView(view) {
+      this.setState({ view, menu: null }, () => requestAnimationFrame(() => this.forceUpdate()));
+    }
+
+    toggleMenu(name) { this.setState(s => ({ menu: s.menu === name ? null : name })); }
+
+    GUIDE = [
+      { id: 'backlog', label: 'Shape the backlog', view: 'map' },
+      { id: 'team', label: 'Set up the team', view: 'plan' },
+      { id: 'checkMap', label: 'Check the map', view: 'map' },
+      { id: 'plan', label: 'Plan the work', view: 'split' },
+      { id: 'checkPlan', label: 'Check the plan', view: 'split' },
+      { id: 'save', label: 'Save or open' }
+    ];
+
+    openStep(n) {
+      if (this.GUIDE[n - 1].view !== 'map' && this.state.graphEdit) this.toggleGraphEdit();
+      this.setState({ guide: true, guideStep: n });
+      this.setView(this.GUIDE[n - 1].view || this.state.view);
+    }
+
+    toggleGuide = () => {
+      if (!this.state.guide) { this.openStep(this.state.guideStep); return; }
+      this.setState({ guide: false });
+      this.setView('split');
     };
 
     toggleGraphEdit = () => {
@@ -679,10 +802,12 @@
       const all = this.TICKETS;
       const sprint = Object.assign({}, this.SPRINT, { constraints: this.state.constraints });
       this.download('tickets.json', GraphEdit.exportTickets(sprint, this.SIZES, this.EPICS, all, this.GATES));
-      this.say('ok', `Downloaded tickets.json — ${all.length} ticket${all.length === 1 ? '' : 's'}`);
+      this.setState({ menu: null });
+      this.say('ok', `Exported tickets.json — ${all.length} ticket${all.length === 1 ? '' : 's'}`);
     };
 
     clearAll = () => {
+      this.setState({ menu: null });
       if (!Object.keys(this.state.assign).length) { this.say('info', 'Board is already empty'); return; }
       this.commit(() => ({ assign: {}, autoRun: null }));
       this.say('info', 'Board cleared — ⌘Z to bring it back');
@@ -886,10 +1011,10 @@
       return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
     }
 
-    /** The graph's geometry, spread over the screen when it is full screen and not zoomed. */
+    /** The graph's geometry, spread over the screen in the Map view when not zoomed. */
     graph(tickets, gates) {
       const g = GraphLayout.layout({ tickets, gates, epics: this.EPICS, scale: this.props.nodeScale ?? 1 });
-      if (!this.state.graphFullscreen || (this.state.graphZoom || 1) !== 1) return g;
+      if (this.state.view !== 'map' || (this.state.graphZoom || 1) !== 1) return g;
       const el = document.getElementById('graph-scroll');
       const padX = 44; // matches padding: 0 22px on the scroll container
       return GraphLayout.stretch(g, el ? el.clientWidth - padX : 0);
@@ -925,7 +1050,7 @@
         roleCatalog: this.ROLE_CATALOG || [], tickets, gates, graph: this.graph(tickets, gates),
         sprint, sprints, totalDays: sprint * sprints, dates, isos, dayPx: s.ganttDayPx || 58,
         ticketOf, depFinish, depMet: (id) => depFinish(id) != null, priority, levelOf, found,
-        shown: (where, id) => found.filter(f => showOf[f.kind] === where && f.id === id),
+        showOf, shown: (where, id) => found.filter(f => showOf[f.kind] === where && f.id === id),
         late: (id) => {
           const bad = Board.unmetDeps(ticketOf(id), s.assign[id].start, placed);
           return bad.length ? `Overlaps or precedes ${bad.join(', ')}` : null;
@@ -941,7 +1066,7 @@
     renderVals() {
       const m = this.model();
       return Object.assign({ sprintName: this.SPRINT.name },
-        GraphView.view(m, this), GanttView.view(m, this), ChromeView.view(m, this));
+        GraphView.view(m, this), GanttView.view(m, this), GuideView.view(m, this), ChromeView.view(m, this));
     }
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

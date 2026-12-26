@@ -121,6 +121,16 @@
       return seen.size;
     };
 
+    const board = {};
+    tickets.forEach(t => { if (assign[t.id]) board[t.id] = assign[t.id]; });
+    const ends = endsOf(board, people, dates);
+    // What to do about a ticket others wait for, or '' once it starts as soon as its inputs allow.
+    const hurry = (id) => {
+      if (!board[id]) return 'Do it early.';
+      const late = board[id].start - Math.max(0, ...inputs[id].filter(d => board[d]).map(d => ends.end[d]));
+      return late > EPS ? `It starts ${plural(late, 'day')} later than it could.` : '';
+    };
+
     // `priority` comes from EpicPriority.audit, so the text explains exactly the tickets that have a red outline.
     const conflicts = (input.priority && input.priority.problem) || {};
     tickets.forEach(t => {
@@ -142,17 +152,18 @@
       if (on('fanIn') && nIn >= limit('fanIn')) {
         add('fanIn', t.id, `${nIn} in`, `${t.id} waits for ${plural(nIn, 'ticket')}: ${inputs[t.id].join(', ')}. The last one decides when it starts.`);
       }
-      if (on('fanOut') && nOut >= limit('fanOut')) {
-        add('fanOut', t.id, `${nOut} out`, `${plural(nOut, 'ticket')} wait for ${t.id}: ${outputs[t.id].join(', ')}. Do it early.`);
+      const advice = hurry(t.id);
+      if (on('fanOut') && nOut >= limit('fanOut') && advice) {
+        add('fanOut', t.id, `${nOut} out`, `${plural(nOut, 'ticket')} wait for ${t.id}: ${outputs[t.id].join(', ')}. ${advice}`, { late: !!board[t.id] });
       }
       if (on('degree') && nIn + nOut >= limit('degree')) {
         add('degree', t.id, `${nIn + nOut} links`, `${t.id} has ${nIn} in and ${nOut} out.`);
       }
-      if (on('reach')) {
+      if (on('reach') && advice) {
         const n = downstream(t.id);
         const share = n / Math.max(1, tickets.length - 1) * 100;
         if (n >= REACH_MIN && share >= limit('reach') - EPS) {
-          add('reach', t.id, `${n} after`, `${n} of the other ${tickets.length - 1} tickets come after ${t.id}, directly or later. Do it early.`);
+          add('reach', t.id, `${n} after`, `${n} of the other ${tickets.length - 1} tickets come after ${t.id}, directly or later. ${advice}`, { late: !!board[t.id] });
         }
       }
       const roles = (t.roles || []).filter(Boolean);
@@ -165,11 +176,8 @@
       }
     });
 
-    const board = {};
-    tickets.forEach(t => { if (assign[t.id]) board[t.id] = assign[t.id]; });
     const placed = Object.keys(board);
     if (!placed.length) return out;
-    const ends = endsOf(board, people, dates);
     const ptsOf = {};
     tickets.forEach(t => { ptsOf[t.id] = t.pts; });
     const chain = finishChain({ tickets, gates, people, assign: board, dates, inputs, ends });

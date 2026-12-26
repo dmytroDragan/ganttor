@@ -62,9 +62,9 @@
     return mainTip(t, f, size) + low + f.marks.map(x => '\n△ ' + x.text).join('');
   }
 
-  function cursorOf(f, fullscreen) {
+  function cursorOf(f, mapOnly) {
     if (f.editing || f.placed) return 'pointer';
-    return fullscreen ? 'default' : 'grab';
+    return mapOnly ? 'default' : 'grab';
   }
 
   function priorityOf(t, f) {
@@ -137,12 +137,12 @@
   function ticketCard(m, t, f, app) {
     const r = m.graph.rects[t.id];
     const size = m.sizes[t.pts] || { t: '?', d: t.pts };
-    const fullscreen = m.state.graphFullscreen;
+    const mapOnly = m.state.view === 'map';
     return Object.assign({
       id: t.id, z: f.pending ? 3 : 1,
       overflow: f.editing ? 'visible' : 'hidden', showSteppers: f.editing, showMeta: !f.editing,
-      draggable: !f.placed && !fullscreen && !f.editing,
-      cursor: cursorOf(f, fullscreen),
+      draggable: !f.placed && !mapOnly && !f.editing,
+      cursor: cursorOf(f, mapOnly),
       tip: tipOf(m, t, f, size),
       bg: f.placed ? 'transparent' : `oklch(0.975 0.022 ${r.hue})`,
       border: borderOf(f, r.hue), shadow: shadowOf(f, r.hue),

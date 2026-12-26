@@ -11,7 +11,7 @@ test('a fresh load shows the sample backlog and an empty board', async () => {
   const a = await openApp();
   assert.deepStrictEqual(a.vals().nodes.map(n => n.id).sort(), ALL.concat('G1').sort());
   assert.deepStrictEqual(placed(a), []);
-  assert.strictEqual(a.vals().unassignedCount, ALL.length);
+  assert.strictEqual(a.vals().tray.length, ALL.length);
 });
 
 test('auto-plan, save, then reload gives the same board', async () => {
@@ -151,7 +151,7 @@ test('removing a teammate returns their tickets and everything after them', asyn
 test('turning Multi-sprint off keeps only what finishes in the first sprint', async () => {
   const a = await openApp();
   planAll(a);
-  a.vals().toggleMultiSprint();
+  a.rule('Plan across several sprints').onChange();
   assert.strictEqual(a.vals().showBands, false);
   assert.ok(placed(a).length > 0 && placed(a).length < ALL.length);
   assert.ok(a.vals().rows.every(r => r.bars.every(b => b.left + b.width <= 100 + 1e-6)));
@@ -170,7 +170,7 @@ test('a ticket behind nested gates that share a gate is not marked as breaking i
   assert.strictEqual(a.bar('CHK-104').warn, null);
 });
 
-test('Save tickets keeps the full backlog while a feature is off', async () => {
+test('Export only the tickets keeps the full backlog while a feature is off', async () => {
   const a = await openApp();
   a.vals().featureToggles[0].onChange({ target: { checked: false } });
   a.vals().downloadTickets();
@@ -178,4 +178,65 @@ test('Save tickets keeps the full backlog while a feature is off', async () => {
   assert.strictEqual(name, 'tickets.json');
   assert.deepStrictEqual(json.tickets.map(t => t.id).sort(), ALL);
   assert.deepStrictEqual(json.gates, tickets.gates);
+});
+
+test('a saved project reopens as the same board, with the settings it was planned with', async () => {
+  const a = await openApp();
+  a.autoPlan('default', { multi: true, buffer: 1, tax: 1 });
+  assert.strictEqual(a.vals().savedNote, '● Unsaved changes');
+  await a.app.saveProject();
+  const { name, json } = await a.saved();
+  assert.strictEqual(name, 'sprint-24-checkout-revamp.ganttor.json');
+  assert.strictEqual(a.vals().savedNote, `Saved in ${name}`);
+
+  const b = await openApp();
+  await b.open({ [name]: json });
+  assert.deepStrictEqual(b.app.state.assign, a.app.state.assign);
+  assert.deepStrictEqual([b.app.state.scheduleOpts.taskBufferDays, b.app.state.scheduleOpts.epicTaxDays], [1, 1]);
+  assert.strictEqual(b.vals().savedNote, 'No changes yet');
+});
+
+test('opening new tickets keeps the planned days, and asks before losing unsaved changes', async () => {
+  const a = await openApp();
+  planAll(a);
+  const before = a.app.state.assign;
+  window.confirm = () => false;
+  await a.open({ 'tickets.json': tickets });
+  assert.strictEqual(a.app.state.past.length, 1, 'refused, so the history is still there');
+
+  window.confirm = () => true;
+  await a.open({ 'tickets.json': tickets });
+  assert.deepStrictEqual(a.app.state.assign, before);
+  assert.strictEqual(a.app.state.past.length, 0);
+  assert.match(a.toast().msg, /the plan stays/);
+});
+
+test('a file that is not ganttor data is refused and changes nothing', async () => {
+  const a = await openApp();
+  await a.open({ 'notes.json': { hello: 1 } });
+  assert.match(a.toast().msg, /Not a ganttor file: notes\.json/);
+  assert.strictEqual(a.vals().savedNote, 'No changes yet');
+});
+
+test('the Guide follows the plan: what is left, and what the plan causes', async () => {
+  const a = await openApp();
+  a.vals().toggleGuide();
+  assert.strictEqual(a.vals().showGuide, true);
+  const status = () => a.vals().guideSteps.map(g => g.status);
+  assert.strictEqual(status()[3], `${ALL.length} left`);
+  assert.strictEqual(status()[4], '');
+  planAll(a);
+  assert.strictEqual(status()[3], 'all planned');
+  assert.notStrictEqual(status()[4], '');
+  assert.deepStrictEqual(a.vals().tray, []);
+});
+
+test('Escape closes an open menu before it leaves the Timeline view', async () => {
+  const a = await openApp();
+  a.vals().viewPlan();
+  a.vals().menuFile();
+  a.press('Escape');
+  assert.deepStrictEqual([a.vals().showFile, a.vals().showGraph], [false, false]);
+  a.press('Escape');
+  assert.strictEqual(a.vals().showGraph, true);
 });
