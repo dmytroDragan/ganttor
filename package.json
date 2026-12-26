@@ -1,11 +1,21 @@
 {
   "name": "ganttor",
-  "version": "0.26.1",
+  "version": "0.28.0",
   "private": true,
   "description": "Local sprint planner with a dependency graph and team Gantt board",
   "license": "MIT",
   "scripts": {
-    "test": "node --test test/unassign-recalc.test.js test/graph-row-order.test.js test/graph-epic-order.test.js test/sprint-horizon.test.js test/graph-edit.test.js test/graph-edge-arrow.test.js test/feature-flags.test.js test/roles.test.js test/role-load.test.js test/auto-plan.test.js test/blocks.test.js test/gates.test.js test/epic-gantt.test.js test/epic-priority.test.js test/plan-modes.test.js test/plan-diagram.test.js test/gate-repack.test.js test/constraints.test.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:browser": "node --test \"test/browser/*.test.js\"",
+    "lint": "eslint .",
     "start": "node server.js"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.1"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

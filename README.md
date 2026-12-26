@@ -106,8 +106,8 @@ Reload reads from disk. **Save tickets** / **Save plan** trigger browser downloa
 - Tickets with no `roles` (or `[]`) can go to anyone; otherwise the teammate must share **at least one** role id. Mismatch hard-blocks assign (same as over-capacity). Edit roles in JSON; the Gantt shows person roles and ticket tooltips show required roles.  
 - Optional person `blocks` (`start`/`end` ISO dates, same day = one day) gray that row on the Gantt; work may straddle; effective capacity is `floor(cap × availableWorkingDays / sprintDays)`. Edit blocks in JSON only.  
 - The plan stores **who/when** (and `featureFlags`), not the backlog. `tickets.json` stays source of truth for titles, pts, deps, `features`, and `roles`.  
-- On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored).  
-- Rows that don’t match a ticket or person are skipped; assignments are **repacked** so capacity and deps stay consistent.  
+- On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored). Buffer and switch tax amounts come from `tickets.json`; with a tax set, the plan records which tickets paid it (`switchTaxDays`).  
+- Rows that don’t match a ticket or person are skipped. Every ticket **stays on its saved day**; one that no longer fits there (role, capacity, deps, blocked days, a longer estimate) moves to the first day that works, or leaves the board if none does.  
 - **Save tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off, plus `gates` when the backlog has any. Plan totals still omit hidden tickets and use bridged deps.  
 - Auto-plan gain comes from `sprint.autoPlan.switchGainDays` in `tickets.json` (default `2`). Change it on the Auto-plan diagram, or in the header while the mode is Default; it affects only Default and lasts for the session. The other modes use a fixed gain (`2`, `0`, `99`). Save tickets keeps the JSON `sprint.autoPlan`.
 - Task buffer and switch tax come from `sprint.schedule` in `tickets.json` (`taskBufferDays`, `epicTaxDays`, each default `0`). Header edits apply for the session only and are not written back onto the loaded sprint. Save tickets keeps the JSON `sprint.schedule`. On an auto-planned board, changing either day count re-plans it in the shown mode. Otherwise it repacks the board, and a ticket that no longer fits leaves it. The mode name is not saved in `sprint-plan.json`, so a loaded plan starts with none.
@@ -140,8 +140,27 @@ Tickets behind a gate count as direct inputs. Hidden tickets do not count. The t
 ## Tests
 
 ```bash
-npm test
+npm install            # once: lint and browser-test tools only, the app itself needs nothing
+npm test               # logic, and the whole component without a browser
+npm run test:browser   # drag and drop, dialogs and downloads in your installed Chrome
+npm run lint           # complexity limit of 15, undefined and unused names
 ```
+
+CI runs all three on every pull request. Functions that were already over the limit are listed in `eslint-suppressions.json`; the list should only get shorter.
+
+## Code map
+
+`index.html` is the template only. There is no build step: it loads the files in `src/` as plain scripts, and the tests load the same files in Node.
+
+| Files | What they do |
+|-------|--------------|
+| `sprint-horizon.js`, `auto-plan.js`, `plan-modes.js`, `unassign-recalc.js` | Placement rules and Auto-plan |
+| `graph-edit.js`, `feature-flags.js`, `epic-priority.js`, `constraints.js` | Backlog edits and checks |
+| `board.js` | What each board action does to the plan |
+| `plan-file.js` | Reading and writing the JSON files |
+| `graph-layout.js`, `graph-*-order.js`, `graph-edge-arrow.js`, `epic-gantt.js`, `role-load.js` | Positions and totals |
+| `graph-view.js`, `gantt-view.js`, `chrome-view.js`, `plan-diagram.js` | What the screen shows |
+| `app.js` | The component: state, user actions, messages |
 
 ## License
 

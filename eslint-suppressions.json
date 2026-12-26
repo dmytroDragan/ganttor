@@ -1,0 +1,22 @@
+{
+  "src/constraints.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/graph-edit.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/sprint-horizon.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "test/sprint-horizon.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  }
+}

@@ -11,7 +11,7 @@ The check runs the real `planAssignment` in `src/sprint-horizon.js`. JavaScript 
 
 ## When a change touches the verified code
 
-The covered code is `planAssignment` in `src/sprint-horizon.js`, plus `partEnds` where a dependency or a busy interval gets its end. Last confirmed against the working tree on top of commit `ca24a9f4d31ff2e80546a44caeadf0d7b1805d04`, after `partEnds` replaced a plain `start + days` end. If those lines change again, re-read them against this skill before trusting a pass. Move the recorded commit forward only after you confirm the check still describes the code at the new commit.
+The covered code is `planAssignment` in `src/sprint-horizon.js`, plus `dependencyEnd` where a dependency gets its end and `partEnds` where a busy interval does. Last confirmed against the working tree on top of commit `d9c6481`, after `dependencyEnd` moved out of `planAssignment`. If those lines change again, re-read them against this skill before trusting a pass. Move the recorded commit forward only after you confirm the check still describes the code at the new commit.
 
 ## Run
 

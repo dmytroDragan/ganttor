@@ -43,7 +43,7 @@ Fact: each was reproduced in Node with the real modules, calling the same functi
 4. **Undo after Load plan.** Load plan replaces the sprint start and length (`index.html:809`). The undo snapshot does not hold them (`index.html:1182-1199`). The old bars then stand on the wrong sprint length or on other blocked days.
 5. **Split of a ticket inside a Gate.** `splitTicket` rewrites ticket `deps`, not Gate `deps` (`src/graph-edit.js:142-165`). After splitting CHK-102, the projected Gate waits only for PAY-201. The rule still runs, but on a wrong list. A check of the board cannot see this one.
 
-- Checked and **safe**, apart from loopholes 1 and 2: loading a plan, editing points or dependencies, removing a person and feature flags all repack, though a repack has [its own bug](#bugs-found-on-the-way) (`index.html:849`, `:1483`, `:1873`, `:1777`). Turning Multi-sprint off removes later tickets (`:1704`). Turning Cross sprints on keeps every bar.
+- Checked and **safe**, apart from loopholes 1 and 2: loading a plan re-checks every saved day, and editing points or dependencies, removing a person and feature flags all repack, though a repack has [its own bug](#bugs-found-on-the-way) (`index.html:849`, `:1483`, `:1873`, `:1777`). Turning Multi-sprint off removes later tickets (`:1704`). Turning Cross sprints on keeps every bar.
 - Cross sprints counts all points in the start sprint. That is the stated rule, not a violation. It does mean that the next sprint can already have days taken that its points do not show.
 - **Owner's point, confirmed with one exception.** "Person is over capacity" is not a useful finding for a plan the scheduler made. It is useful after a capacity edit, per sprint.
 
@@ -218,7 +218,7 @@ Smallest config:
 Reproduced in Node unless marked. Nothing was changed.
 
 - **Repack loses tickets behind a Gate.** `orderForRepack` ignores Gates (`src/unassign-recalc.js:40`), so CHK-104 is tried before CHK-102 and rejected. Loading the sample's own plan drops CHK-104, CHK-105, CHK-106, ORD-305 and ORD-306. So does any graph edit, and unassigning ORD-305. With one Gate, 150 of 200 random boards lost tickets. Without one, none did. **This is the most serious one.**
-- Loopholes 1, 2, 4 and 5 above. Also, `unmetDependencies` in a saved plan always lists a Gate, because it looks the Gate up as a ticket (`index.html:900-903`; by reading only).
+- Loopholes 1, 2, 4 and 5 above. (Fixed in 0.27.0: `unmetDependencies` in a saved plan always listed a Gate.)
 - With Cross sprints, a bar pushed out by blocked days can end after the last visible sprint, because `visibleSprintCount` ignores blocks (`src/sprint-horizon.js:27`).
 
 ### Decisions for the owner

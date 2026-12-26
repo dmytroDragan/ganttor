@@ -71,7 +71,14 @@ if (args.tickets) overrides['/data/tickets.json'] = resolveDataFile('--tickets',
 
 http
   .createServer((req, res) => {
-    const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    let urlPath;
+    try {
+      urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch (_) {
+      res.writeHead(400);
+      res.end('Bad request');
+      return;
+    }
     const override = overrides[urlPath];
     let file;
     if (override) {
