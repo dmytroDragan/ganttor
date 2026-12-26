@@ -100,6 +100,21 @@
     return set;
   }
 
+  /** Blocks one day, or frees it. Freeing a day inside a longer block keeps the days around it blocked. */
+  function toggleBlockDay(blocks, day) {
+    const holds = (b) => !!b && !!b.start && b.start <= day && day <= (b.end || b.start);
+    if (!(blocks || []).some(holds)) return [...(blocks || []), { start: day, end: day }];
+    const near = (n) => {
+      const d = new Date(day + 'T00:00:00');
+      d.setDate(d.getDate() + n);
+      return isoDate(d);
+    };
+    return blocks.flatMap(b => (!holds(b) ? [b] : [
+      Object.assign({}, b, { start: b.start, end: near(-1) }),
+      Object.assign({}, b, { start: near(1), end: b.end || b.start })
+    ].filter(part => part.start <= part.end)));
+  }
+
   function blockedInSprint(blocked, si, sprintDays) {
     let n = 0;
     const lo = si * sprintDays;
@@ -366,7 +381,7 @@
   const api = {
     MAX_SPRINTS, GANTT_DAY_PX, GRAPH_ZOOM,
     sprintIndex, visibleSprintCount, stepLadder, stepDayPx, stepGraphZoom, sameEndStack, stripLaterSprints, endsPastSprint, planAssignment,
-    usedInSprint, blockDaySet, blockedInSprint, effectiveCap, horizonCap, spanEnd,
+    usedInSprint, blockDaySet, toggleBlockDay, blockedInSprint, effectiveCap, horizonCap, spanEnd,
     workingDays, isoDate, dayLabel, dayNumber,
     wholeDays, occupiedDays, partEnds, dependencyEnd, take
   };

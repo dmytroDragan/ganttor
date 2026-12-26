@@ -143,6 +143,7 @@ test('turning a feature off hides its tickets, and undo brings them back on the 
 test('removing a teammate returns their tickets and everything after them', async () => {
   const a = await openApp();
   planAll(a);
+  a.vals().toggleTeamEdit();
   a.vals().rows.find(r => r.id === 'p4').onRemove();
   assert.deepStrictEqual(a.vals().rows.map(r => r.id), ['p1', 'p2', 'p3']);
   assert.ok(!a.app.state.assign['ORD-306']);
@@ -151,7 +152,7 @@ test('removing a teammate returns their tickets and everything after them', asyn
 test('turning Multi-sprint off keeps only what finishes in the first sprint', async () => {
   const a = await openApp();
   planAll(a);
-  a.rule('Plan across several sprints').onChange();
+  a.rule('Multi sprint').onChange();
   assert.strictEqual(a.vals().showBands, false);
   assert.ok(placed(a).length > 0 && placed(a).length < ALL.length);
   assert.ok(a.vals().rows.every(r => r.bars.every(b => b.left + b.width <= 100 + 1e-6)));
@@ -239,4 +240,83 @@ test('Escape closes an open menu before it leaves the Timeline view', async () =
   assert.deepStrictEqual([a.vals().showFile, a.vals().showGraph], [false, false]);
   a.press('Escape');
   assert.strictEqual(a.vals().showGraph, true);
+});
+
+const person = (a, id) => a.vals().rows.find(r => r.id === id);
+
+test('the team changes only while Edit team is on', async () => {
+  const a = await openApp();
+  const before = a.app.state.people;
+  const tryAll = () => {
+    person(a, 'p1').onName({ target: { value: 'Ann' } });
+    person(a, 'p1').onCap({ target: { value: '9' } });
+    person(a, 'p1').roleOpts.find(o => o.name === 'backend').onChange({ target: { checked: true } });
+    person(a, 'p4').onRemove();
+    a.vals().addPerson();
+  };
+  tryAll();
+  assert.strictEqual(a.app.state.people, before);
+  assert.strictEqual(a.vals().showCreatePersonModal, false);
+  assert.deepStrictEqual(person(a, 'p1').dayToggles, []);
+
+  a.vals().toggleTeamEdit();
+  tryAll();
+  assert.deepStrictEqual([person(a, 'p1').name, person(a, 'p1').cap, person(a, 'p1').rolesLabel], ['Ann', 9, 'frontend, backend']);
+  assert.ok(!person(a, 'p4'));
+  assert.strictEqual(a.vals().showCreatePersonModal, true);
+});
+
+test('taking away a role returns the tickets that need it, and undo restores both', async () => {
+  const a = await openApp();
+  a.drag('PAY-201', 'p2');
+  a.vals().toggleTeamEdit();
+  // With another role left, Liam is not someone who can take anything.
+  person(a, 'p2').roleOpts.find(o => o.name === 'qa').onChange({ target: { checked: true } });
+  person(a, 'p2').roleOpts.find(o => o.name === 'backend').onChange({ target: { checked: false } });
+  assert.deepStrictEqual(placed(a), []);
+  assert.match(a.toast().msg, /PAY-201 left the board/);
+  a.vals().undo();
+  assert.deepStrictEqual(placed(a), ['PAY-201']);
+  assert.strictEqual(person(a, 'p2').rolesLabel, 'backend, qa');
+});
+
+test('blocking the day a ticket starts moves it, and the blocked day is saved', async () => {
+  const a = await openApp();
+  a.drag('CHK-101', 'p1');
+  a.vals().toggleTeamEdit();
+  assert.deepStrictEqual(person(a, 'p1').dayToggles, [], 'days are not clickable until Block days is on');
+  a.vals().toggleBlockEdit();
+  person(a, 'p1').dayToggles[0].onClick();
+  assert.strictEqual(startDays(a)['CHK-101'], 2);
+  assert.match(a.toast().msg, /CHK-101 moved/);
+  assert.strictEqual(person(a, 'p1').dayToggles[0].pressed, 'true');
+  await a.app.saveProject();
+  const day = a.app.model().isos[0];
+  assert.ok((await a.saved()).json.team.team[0].blocks.some(b => b.start === day && b.end === day));
+});
+
+test('By epic and the next Guide step leave Edit team', async () => {
+  const a = await openApp();
+  a.vals().toggleTeamEdit();
+  a.vals().showEpicAxis();
+  assert.strictEqual(a.vals().teamEdit, false);
+  a.vals().toggleTeamEdit();
+  assert.strictEqual(a.vals().showTeam, true);
+  a.vals().toggleBlockEdit();
+  a.vals().toggleTeamEdit();
+  a.vals().toggleTeamEdit();
+  assert.strictEqual(a.vals().blockEditPressed, 'false', 'Block days starts off again');
+  a.app.openStep(3);
+  assert.strictEqual(a.vals().teamEdit, false);
+});
+
+test('Constraints All, None, and Defaults toggle every check', async () => {
+  const a = await openApp();
+  a.vals().noConstraints();
+  assert.ok(Object.values(a.app.state.constraints).every(c => !c.on));
+  assert.strictEqual(a.vals().constraintCount, '0');
+  a.vals().allConstraints();
+  assert.ok(Object.values(a.app.state.constraints).every(c => c.on));
+  a.vals().resetConstraints();
+  assert.deepStrictEqual(a.app.state.constraints, globalThis.Constraints.normalize());
 });

@@ -1,6 +1,6 @@
 {
   "name": "ganttor",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "description": "Local sprint planner with a dependency graph and team Gantt board",
   "license": "MIT",
   "repository": {

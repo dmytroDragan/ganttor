@@ -29,7 +29,7 @@ afterEach(async () => {
 });
 
 const ticket = (id) => page.locator('[draggable]').filter({ has: page.getByText(id, { exact: true }) });
-const row = (name) => page.locator(`input[value="${name}"]`).locator('xpath=ancestor::div[3]');
+const row = (name) => page.locator("section").getByText(name, { exact: true }).locator('xpath=ancestor::div[3]');
 const track = (name) => row(name).locator('xpath=div[2]');
 const bar = (name, id) => track(name).getByText(id, { exact: true });
 
@@ -75,10 +75,46 @@ test('Open reads a tickets file chosen in the dialog, and the logo loads', async
   await chooser.setFiles({ name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
   await page.getByRole('button', { name: 'Opened sprint' }).waitFor();
   assert.ok(await page.locator('header img').evaluate(img => img.complete && img.naturalWidth > 0));
+  const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.ok((await page.locator('header').textContent()).includes('v' + version));
+});
+
+test('Edit team opens the fields, and a click on a day blocks it even over a bar', async () => {
+  await ticket('CHK-101').dragTo(track('Maya Okonkwo'));
+  await bar('Maya Okonkwo', 'CHK-101').waitFor();
+  assert.strictEqual(await page.getByLabel('Name', { exact: true }).count(), 0);
+  assert.strictEqual(await page.getByRole('button', { name: 'Add teammate' }).count(), 0);
+
+  await page.getByRole('button', { name: 'Edit team' }).click();
+  await page.getByRole('button', { name: 'Add teammate' }).waitFor();
+  const day = page.getByRole('button', { name: /^(Block|Free) .* for Maya Okonkwo$/ }).first();
+  assert.strictEqual(await day.count(), 0);
+  await page.getByRole('button', { name: 'Block days' }).click();
+  await day.click();
+  await page.getByText('CHK-101 moved to another day').waitFor();
+  assert.strictEqual(await day.getAttribute('aria-pressed'), 'true');
+  await page.getByLabel('Name', { exact: true }).first().fill('Maya O');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+
+  await page.getByRole('button', { name: 'Done editing team' }).click();
+  await bar('Maya O', 'CHK-101').waitFor();
+  assert.strictEqual(await page.getByLabel('Name', { exact: true }).count(), 0);
+});
+
+test('the map and the timeline have the same Edit, − and + buttons', async () => {
+  for (const pane of await page.locator('.pane').all()) {
+    const names = (await pane.getByRole('button').allTextContents()).map(t => t.trim());
+    assert.deepStrictEqual(names.slice(-3), ['Edit', '−', '+']);
+  }
+  const width = () => track('Maya Okonkwo').evaluate(el => el.getBoundingClientRect().width);
+  const was = await width();
+  await page.getByRole('button', { name: 'Zoom into the timeline' }).click();
+  await page.getByRole('button', { name: 'Zoom into the timeline' }).click();
+  assert.ok(await width() > was);
 });
 
 test('leaving Timeline view adds the diagram without detaching the timeline panel', async () => {
-  await page.getByRole('button', { name: 'Timeline' }).click();
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
   await page.evaluate(() => {
     window.__detached = 0;
     new MutationObserver(list => list.forEach(m => m.removedNodes.forEach(n => {

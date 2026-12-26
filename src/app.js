@@ -71,6 +71,8 @@
       graphZoom: 1,
       ganttAxis: 'team',
       graphEdit: false,
+      teamEdit: false,
+      blockEdit: false,
       pendingParent: null,
       createTicketOpen: false,
       createDraft: null,
@@ -86,11 +88,14 @@
         if (!res.ok) throw new Error(url + ' → ' + res.status);
         return res.json();
       };
-      const [tk, tm] = await Promise.allSettled([grab('./data/tickets.json'), grab('./data/team.json')]);
+      const [tk, tm, pkg] = await Promise.allSettled([grab('./data/tickets.json'), grab('./data/team.json'), grab('./package.json')]);
       const got = [];
       if (tk.value) { this.useBacklog(PlanFile.readBacklog(tk.value, this.SPRINT)); got.push('tickets.json'); }
       if (tm.value) { this.useTeam(PlanFile.readTeam(tm.value)); got.push('team.json'); }
-      this.setState({ source: got.length ? got.join(' · ') : 'built-in sample data (files not readable)' });
+      this.setState({
+        version: pkg.value && pkg.value.version ? 'v' + pkg.value.version : '',
+        source: got.length ? got.join(' · ') : 'built-in sample data (files not readable)'
+      });
       if (got.length < 2) this.say('warn', 'Could not read ' + (got.includes('tickets.json') ? 'team.json' : 'tickets.json') + ' — using built-in data');
       try {
         const plan = await grab('./data/sprint-plan.json');
@@ -551,6 +556,7 @@
 
     openStep(n) {
       if (this.GUIDE[n - 1].view !== 'map' && this.state.graphEdit) this.toggleGraphEdit();
+      if (this.GUIDE[n - 1].id !== 'team') this.setState({ teamEdit: false });
       this.setState({ guide: true, guideStep: n });
       this.setView(this.GUIDE[n - 1].view || this.state.view);
     }
@@ -572,6 +578,12 @@
         };
       });
     };
+
+    toggleTeamEdit = () => {
+      this.setState(s => (s.teamEdit ? { teamEdit: false } : { teamEdit: true, blockEdit: false, ganttAxis: 'team' }));
+    };
+
+    toggleBlockEdit = () => { this.setState(s => ({ blockEdit: s.teamEdit && !s.blockEdit })); };
 
     sizeKeys() {
       return Object.keys(this.SIZES || {})
@@ -815,6 +827,15 @@
 
     toggleConstraints = () => { this.setState(s => ({ constraintsOpen: !s.constraintsOpen })); };
     resetConstraints = () => { this.setState({ constraints: Constraints.normalize() }); };
+    setAllConstraints(on) {
+      this.setState(s => {
+        const next = {};
+        Object.keys(s.constraints).forEach(k => { next[k] = Object.assign({}, s.constraints[k], { on }); });
+        return { constraints: next };
+      });
+    }
+    allConstraints = () => this.setAllConstraints(true);
+    noConstraints = () => this.setAllConstraints(false);
     setConstraint(kind, patch) {
       this.setState(s => ({
         constraints: Object.assign({}, s.constraints, { [kind]: Object.assign({}, s.constraints[kind], patch) })
@@ -882,13 +903,13 @@
       const s = this.state;
       if (!s.multiSprint) {
         this.commit(() => ({ multiSprint: true }));
-        this.say('info', 'Multi-sprint on — tickets that cannot fit shift to the next sprint');
+        this.say('info', 'Multi sprint on — tickets that cannot fit shift to the next sprint');
         return;
       }
       const assign = Board.firstSprintOnly(this.board(), this.rules());
       const n = Object.keys(s.assign).length - Object.keys(assign).length;
       this.commit(() => ({ multiSprint: false, assign }));
-      this.say('info', n ? `Multi-sprint off — ${n} ticket${n === 1 ? '' : 's'} returned to the graph` : 'Multi-sprint off');
+      this.say('info', n ? `Multi sprint off — ${n} ticket${n === 1 ? '' : 's'} returned to the graph` : 'Multi sprint off');
     };
 
     // Crossing changes only placement. Turning it on keeps every ticket where it is.
@@ -913,7 +934,7 @@
       this.setState(s => ({ ganttDayPx: SprintHorizon.stepDayPx(s.ganttDayPx, 1) }));
     };
     showTeamAxis = () => { this.setState({ ganttAxis: 'team' }); };
-    showEpicAxis = () => { this.setState({ ganttAxis: 'epic' }); };
+    showEpicAxis = () => { this.setState({ ganttAxis: 'epic', teamEdit: false }); };
     graphZoomOut = () => {
       this.setState(s => ({ graphZoom: SprintHorizon.stepGraphZoom(s.graphZoom, -1) }));
     };
@@ -961,6 +982,7 @@
     }
 
     addPerson = () => {
+      if (!this.state.teamEdit) return;
       this.setState({ createPersonOpen: true, createPersonDraft: { name: 'New teammate', roles: {} } });
     };
 
@@ -997,10 +1019,28 @@
     };
 
     editPerson(pid, patch) {
+      if (!this.state.teamEdit) return;
       this.commit(s => ({ people: s.people.map(p => (p.id === pid ? Object.assign({}, p, patch) : p)) }));
     }
 
+    /** Roles and blocked days decide what a person can take, so the board is checked again. */
+    changePerson(pid, patch) {
+      if (!this.state.teamEdit) return;
+      const { people, assign, gone, moved } = Board.changePerson(this.board(), this.rules(), pid, patch);
+      this.commit(() => ({ people, assign }));
+      const notes = [];
+      if (gone.length) notes.push(`${gone.join(', ')} left the board`);
+      if (moved.length) notes.push(`${moved.join(', ')} moved to another day`);
+      if (notes.length) this.say(gone.length ? 'warn' : 'info', notes.join(' · '));
+    }
+
+    togglePersonRole(p, name, on) {
+      const others = (p.roles || []).filter(r => r !== name);
+      this.changePerson(p.id, { roles: on ? [...others, name] : others });
+    }
+
     removePerson(pid) {
+      if (!this.state.teamEdit) return;
       this.commit(s => Board.removePerson(this.board(s), this.rules(), pid));
       this.say('info', 'Teammate removed — their tickets went back to the graph');
     }
@@ -1065,7 +1105,7 @@
 
     renderVals() {
       const m = this.model();
-      return Object.assign({ sprintName: this.SPRINT.name },
+      return Object.assign({ sprintName: this.SPRINT.name, appVersion: this.state.version || '' },
         GraphView.view(m, this), GanttView.view(m, this), GuideView.view(m, this), ChromeView.view(m, this));
     }
   };

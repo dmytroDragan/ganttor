@@ -120,11 +120,6 @@ function sendPart(res, { file, part }) {
   res.end(body || 'Error');
 }
 
-const vendor = Object.assign(Object.create(null), {
-  '/vendor/react.js': path.join(path.dirname(require.resolve('react/package.json')), 'umd', 'react.production.min.js'),
-  '/vendor/react-dom.js': path.join(path.dirname(require.resolve('react-dom/package.json')), 'umd', 'react-dom.production.min.js'),
-});
-
 http
   .createServer((req, res) => {
     let urlPath;

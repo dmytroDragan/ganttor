@@ -149,6 +149,17 @@
     return { people, assign: repack(Object.assign({}, b, { people, assign }), rules) };
   }
 
+  /** A teammate's roles or blocked days changed. Tickets keep their days unless one no longer fits; `gone` left the board. */
+  function changePerson(b, rules, pid, patch) {
+    const people = b.people.map(p => (p.id === pid ? Object.assign({}, p, patch) : p));
+    const assign = restore(Object.assign({}, b, { people }), rules);
+    const ids = Object.keys(b.assign);
+    return {
+      people, assign, gone: ids.filter(id => !assign[id]),
+      moved: ids.filter(id => assign[id] && Math.abs(assign[id].start - b.assign[id].start) > 0.01)
+    };
+  }
+
   /** The backlog changed: `b` already holds the new tickets and gates. */
   function refresh(b, rules, addedDep) {
     const view = visible(b);
@@ -189,7 +200,7 @@
 
   const api = {
     cloneGates, snapshot, visible, planDates, shownSprints, plan, repack, restore, unmetDeps,
-    setFeature, reschedule, unassign, removePerson, refresh, firstSprintOnly, autoPlans
+    setFeature, reschedule, unassign, removePerson, changePerson, refresh, firstSprintOnly, autoPlans
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Board = api;
