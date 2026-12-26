@@ -313,17 +313,10 @@
       <div class="pane">
         <b>Ticket map</b>
         <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
-          <button class="btn" onClick="{{ toggleGraphEdit }}" aria-pressed="{{ editPressed }}" title="Change sizes, order and priority" aria-label="{{ editLabel }}">{{ editShort }}</button>
-          <sc-if value="{{ showCreateTicketBtn }}" hint-placeholder-val="{{ false }}">
-            <button class="btn" onClick="{{ openCreateTicket }}">+ New ticket</button>
-          </sc-if>
-        </sc-if>
-        <span class="bar-gap"></span>
-        <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
           <sc-if value="{{ showFeatures }}" hint-placeholder-val="{{ false }}">
             <div class="pop">
               <button class="btn" onClick="{{ menuFeatures }}" aria-expanded="{{ featuresOpen }}">{{ featuresLabel }} ▾</button>
-              <sc-if value="{{ showFeatureMenu }}" hint-placeholder-val="{{ false }}"><div class="pop-card right" style="width:260px">
+              <sc-if value="{{ showFeatureMenu }}" hint-placeholder-val="{{ false }}"><div class="pop-card" style="width:260px">
             <sc-for list="{{ featureToggles }}" as="f" hint-placeholder-count="2">
               <label class="rule"><input type="checkbox" checked="{{ f.on }}" onChange="{{ f.onChange }}"><span>{{ f.name }}</span></label>
             </sc-for>
@@ -333,7 +326,7 @@
           </sc-if>
           <div class="pop">
             <button class="btn" onClick="{{ menuLegend }}" aria-expanded="{{ legendOpen }}">Legend ▾</button>
-            <sc-if value="{{ showLegend }}" hint-placeholder-val="{{ false }}"><div class="pop-card right" style="width:270px">
+            <sc-if value="{{ showLegend }}" hint-placeholder-val="{{ false }}"><div class="pop-card" style="width:270px">
             <div class="leg"><i></i>Must finish first, not planned yet</div>
             <div class="leg"><i class="dash"></i>Must finish first, already planned</div>
             <div class="leg"><i class="alert"></i>Waits on less urgent work</div>
@@ -341,6 +334,13 @@
             <div class="hint">A bigger card means more story points.</div>
             </div></sc-if>
           </div>
+        </sc-if>
+        <span class="bar-gap"></span>
+        <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ showCreateTicketBtn }}" hint-placeholder-val="{{ false }}">
+            <button class="btn" onClick="{{ openCreateTicket }}">+ New ticket</button>
+          </sc-if>
+          <button class="btn" onClick="{{ toggleGraphEdit }}" aria-pressed="{{ editPressed }}" title="Change sizes, order and priority" aria-label="{{ editLabel }}">{{ editShort }}</button>
         </sc-if>
         <button class="btn" onClick="{{ graphZoomOut }}" disabled="{{ graphAtMin }}" title="Zoom out" aria-label="Zoom out of the map">−</button>
         <button class="btn" onClick="{{ graphZoomIn }}" disabled="{{ graphAtMax }}" title="Zoom in" aria-label="Zoom into the map">+</button>
@@ -474,18 +474,20 @@
       <div class="pane">
         <b>Timeline</b>
         <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
-            <sc-if value="{{ showTeam }}" hint-placeholder-val="{{ true }}">
-              <button class="btn" onClick="{{ toggleTeamEdit }}" aria-pressed="{{ teamEditPressed }}" title="Change names, roles, capacity and blocked days, add or remove teammates" aria-label="{{ teamEditLabel }}">{{ teamEditShort }}</button>
-              <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
-                <button class="btn" onClick="{{ toggleBlockEdit }}" aria-pressed="{{ blockEditPressed }}" title="While on, click a day in a teammate's row to block or free it">Block days</button>
-              </sc-if>
-            </sc-if>
             <span class="seg" role="group" aria-label="Timeline rows">
               <button type="button" onClick="{{ showTeamAxis }}" aria-pressed="{{ teamPressed }}">By person</button>
               <button type="button" onClick="{{ showEpicAxis }}" aria-pressed="{{ epicPressed }}" title="Rows are epics, then features">By epic</button>
             </span>
         </sc-if>
         <span class="bar-gap"></span>
+        <sc-if value="{{ noGuide }}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{ showTeam }}" hint-placeholder-val="{{ true }}">
+              <sc-if value="{{ teamEdit }}" hint-placeholder-val="{{ false }}">
+                <button class="btn" onClick="{{ toggleBlockEdit }}" aria-pressed="{{ blockEditPressed }}" title="While on, click a day in a teammate's row to block or free it">Block days</button>
+              </sc-if>
+              <button class="btn" onClick="{{ toggleTeamEdit }}" aria-pressed="{{ teamEditPressed }}" title="Change names, roles, capacity and blocked days, add or remove teammates" aria-label="{{ teamEditLabel }}">{{ teamEditShort }}</button>
+            </sc-if>
+        </sc-if>
         <button class="btn" onClick="{{ zoomOut }}" disabled="{{ daysAtMin }}" title="Narrower days" aria-label="Zoom out of the timeline">−</button>
         <button class="btn" onClick="{{ zoomIn }}" disabled="{{ daysAtMax }}" title="Wider days" aria-label="Zoom into the timeline">+</button>
       </div>

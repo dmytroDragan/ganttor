@@ -104,8 +104,7 @@ test('Edit team opens the fields, and a click on a day blocks it even over a bar
 test('the map and the timeline have the same Edit, − and + buttons', async () => {
   for (const pane of await page.locator('.pane').all()) {
     const names = (await pane.getByRole('button').allTextContents()).map(t => t.trim());
-    assert.strictEqual(names[0], 'Edit');
-    assert.deepStrictEqual(names.slice(-2), ['−', '+']);
+    assert.deepStrictEqual(names.slice(-3), ['Edit', '−', '+']);
   }
   const width = () => track('Maya Okonkwo').evaluate(el => el.getBoundingClientRect().width);
   const was = await width();
