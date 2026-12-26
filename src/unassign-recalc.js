@@ -6,14 +6,16 @@
     return null;
   }
 
-  function idsToReturn(rootId, tickets, assign) {
+  // `gates` is optional. A gate is never on the board, but what waits on it still depends on its deps.
+  function idsToReturn(rootId, tickets, assign, gates) {
+    const nodes = tickets.filter(t => assign[t.id]).concat(gates || []);
     const remove = new Set([rootId]);
     let grew = true;
     while (grew) {
       grew = false;
-      for (let i = 0; i < tickets.length; i++) {
-        const t = tickets[i];
-        if (!assign[t.id] || remove.has(t.id)) continue;
+      for (let i = 0; i < nodes.length; i++) {
+        const t = nodes[i];
+        if (remove.has(t.id)) continue;
         const deps = t.deps || [];
         for (let j = 0; j < deps.length; j++) {
           if (remove.has(deps[j])) {
@@ -24,13 +26,15 @@
         }
       }
     }
+    (gates || []).forEach(g => remove.delete(g.id));
     return remove;
   }
 
-  function orderForRepack(ids, tickets, assign) {
+  function orderForRepack(ids, tickets, assign, gates) {
     const set = new Set(ids);
     const byId = {};
     for (let i = 0; i < tickets.length; i++) byId[tickets[i].id] = tickets[i];
+    (gates || []).forEach(g => { byId[g.id] = g; set.add(g.id); });
     const depth = {};
     const visiting = {};
     const visit = (id) => {
@@ -47,8 +51,8 @@
     return ids.slice().sort((a, b) => depth[a] - depth[b] || assign[a].start - assign[b].start || (a < b ? -1 : a > b ? 1 : 0));
   }
 
-  function repackAssign(assign, people, tickets, planFn) {
-    const ids = orderForRepack(Object.keys(assign), tickets, assign);
+  function repackAssign(assign, people, tickets, planFn, gates) {
+    const ids = orderForRepack(Object.keys(assign), tickets, assign, gates);
     const next = {};
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
@@ -62,13 +66,13 @@
     return next;
   }
 
-  function applyUnassign(rootId, assign, people, tickets, planFn) {
-    const remove = idsToReturn(rootId, tickets, assign);
+  function applyUnassign(rootId, assign, people, tickets, planFn, gates) {
+    const remove = idsToReturn(rootId, tickets, assign, gates);
     const kept = {};
     Object.keys(assign).forEach(k => {
       if (!remove.has(k)) kept[k] = assign[k];
     });
-    return { assign: repackAssign(kept, people, tickets, planFn), removed: remove };
+    return { assign: repackAssign(kept, people, tickets, planFn, gates), removed: remove };
   }
 
   const api = { idsToReturn, orderForRepack, repackAssign, applyUnassign };

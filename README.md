@@ -16,6 +16,10 @@ The card shows what a mode gains and what it costs:
 
 <img src="assets/auto-plan-card.png" width="560" alt="Spider card for Finish features sooner: green where it beats Default, red where it is worse">
 
+**Constraints** — see what makes the graph or the plan hard to deliver, with the reason in words. A longer ring means more constraints:
+
+![Tickets with amber and red warning rings, and the Constraints panel with thresholds and findings](assets/constraints.png)
+
 **Epic Gantt** — see the board by epic and feature instead of by teammate:
 
 ![Epic Gantt with one bar per epic and per feature](assets/epic-gantt.png)
@@ -54,6 +58,7 @@ The card shows what a mode gains and what it costs:
 - **Gantt + capacity** — per-person bars, utilization, planned vs team capacity  
 - **Epic priority** — each epic is highest, high, medium, low, or lowest, shown as a chevron (equals for medium) on the graph column and the Epic Gantt row. A ticket with no priority uses its epic. In **Edit**, the icon raises a ticket or an epic one step, and **−** lowers it. Raising also raises anything that ticket waits on. Lowering also lowers every ticket that waits on it. A gate has no rank, so that rank keeps going through the gate, including past a ticket that is already low enough. An edge that already breaks that rule is red. **Save tickets** writes `epics[].priority` and `tickets[].priority`. Auto-plan places a higher rank first.
 - **Epic Gantt** — **Team | Epic** in the Gantt header. Epic rows are one span from the first scheduled day of that epic to the last. Each feature is then its own row, collecting every scheduled ticket with that name from any epic; the bar color is the epic. A ticket with two features appears on both rows. Untagged tickets stay on the epic span. The gate line stays. Capacity, blocked days, and drop-to-assign stay on Team.  
+- **Constraints** — the header button shows how many things make the graph or the plan hard to deliver, and opens a panel to switch each check on or off and set its threshold. Tickets on the map get a label for each constraint and a ring with one segment per constraint, so a longer ring means more of them. Amber is a warning; red is a priority conflict. Idle days before the last finish get a bracket on the Gantt, and a teammate with no spare days gets a `△` label. It only points things out: it never blocks a drop or changes a plan. **Save tickets** keeps the settings. See [Constraints](#constraints)  
 - **Cross sprints** (header, with Multi-sprint on) — a ticket may start in one sprint and end in the next. It must still start inside a sprint with enough points left, and its points count in that start sprint. Off by default; saved as `sprint.crossSprint` in `sprint-plan.json`.
 - **Multi-sprint, undo/redo, save/load** — plan beyond one sprint, ⌘Z history, download `sprint-plan.json` / `tickets.json`
 - **Zoom** — **− / +** in the dependency graph header scales the whole map; with multi-sprint on, **− / +** in the Gantt header widens or narrows day columns
@@ -88,7 +93,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 
 | File | Role |
 |------|------|
-| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan.switchGainDays`, optional `sprint.schedule.taskBufferDays` and `sprint.schedule.epicTaxDays`), epics (`id`, `name`, `hue`, optional `priority`), sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `priority`, optional `features`, optional `roles`), optional `gates` (`id`, `title`, `deps`) |
+| `data/tickets.json` | Sprint meta (optional `sprint.autoPlan.switchGainDays`, optional `sprint.schedule.taskBufferDays` and `sprint.schedule.epicTaxDays`, optional `sprint.constraints`), epics (`id`, `name`, `hue`, optional `priority`), sizes, tickets (`id`, `epic`, `title`, `pts`, `deps`, optional `priority`, optional `features`, optional `roles`), optional `gates` (`id`, `title`, `deps`) |
 | `data/team.json` | Role catalog (`roles` ids) + people (`id`, `name`, `roles`, `capacity`, optional `blocks: [{ start, end }]` ISO dates) |
 | `sprint-plan.json` | Optional saved schedule (`gantt`, `capacityPlan`, totals, optional `featureFlags`) |
 
@@ -106,8 +111,31 @@ Reload reads from disk. **Save tickets** / **Save plan** trigger browser downloa
 - **Save tickets** always writes the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off, plus `gates` when the backlog has any. Plan totals still omit hidden tickets and use bridged deps.  
 - Auto-plan gain comes from `sprint.autoPlan.switchGainDays` in `tickets.json` (default `2`). Change it on the Auto-plan diagram, or in the header while the mode is Default; it affects only Default and lasts for the session. The other modes use a fixed gain (`2`, `0`, `99`). Save tickets keeps the JSON `sprint.autoPlan`.
 - Task buffer and switch tax come from `sprint.schedule` in `tickets.json` (`taskBufferDays`, `epicTaxDays`, each default `0`). Header edits apply for the session only and are not written back onto the loaded sprint. Save tickets keeps the JSON `sprint.schedule`. On an auto-planned board, changing either day count re-plans it in the shown mode. Otherwise it repacks the board, and a ticket that no longer fits leaves it. The mode name is not saved in `sprint-plan.json`, so a loaded plan starts with none.
+- Constraint settings come from `sprint.constraints` in `tickets.json`. Panel edits last for the session, and **Save tickets** writes them. The findings are worked out from the current board and never saved.
 - Put a downloaded `sprint-plan.json` next to the HTML to auto-load on startup, or use **Load plan**.
 - The header shows `Plan: <file name>` for the last loaded plan (auto-loaded or via **Load plan**), so you can tell several saved plans apart.
+
+### Constraints
+
+Set in the panel, or in `tickets.json` under `sprint.constraints`. A missing or invalid value uses the default.
+
+```json
+"constraints": { "size": { "on": true, "limit": 8 }, "degree": { "on": false, "limit": 5 } }
+```
+
+| Key | Flags | Default `limit` |
+|-----|-------|-----------------|
+| `priority` | A ticket that waits on a less urgent one, directly or through a gate. Explains the red outline and arrows, which stay when this is off | none |
+| `size` | A ticket with this many story points or more | 8 (points) |
+| `fanIn` | A ticket that waits directly for this many tickets | 3 |
+| `fanOut` | A ticket this many tickets wait for directly | 4 |
+| `degree` | Inputs plus outputs. Off by default | 5 |
+| `reach` | A ticket that this share of the other tickets comes after, directly or later (at least 5 tickets) | 40 (% of tickets) |
+| `onlyOne` | A ticket only one teammate, or nobody, has the role for | none |
+| `finishGap` | Idle days on the chain of tickets that sets the last finish, with the cause when it is known: sprint end, capacity or days off | 2 (days) |
+| `personFull` | A teammate on that chain with this many free days or fewer left in a sprint (0 is allowed) | 1 (free day) |
+
+Tickets behind a gate count as direct inputs. Hidden tickets do not count. The thresholds are judgement, not measured limits; the reasoning is in [docs/graph-constraints.md](docs/graph-constraints.md) and [docs/schedule-constraints.md](docs/schedule-constraints.md).
 
 ## Tests
 

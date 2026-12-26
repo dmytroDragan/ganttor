@@ -18,6 +18,7 @@
 <script src="./src/plan-modes.js"></script>
 <script src="./src/plan-diagram.js"></script>
 <script src="./src/role-load.js"></script>
+<script src="./src/constraints.js"></script>
 </head>
 <body>
 <x-dc>
@@ -56,6 +57,26 @@
   .pd-card::backdrop { background:rgba(40,34,22,.28); }
   .pd-card .cmd { padding:12px 0 0; border:0; }
   .pd-sub { margin-top:3px; color:#6B655A; }
+  :root { --warn:oklch(0.74 0.16 70); --warn-ink:oklch(0.44 0.1 60); --warn-bg:oklch(0.95 0.07 88); --alert:oklch(0.58 0.2 27); --alert-ink:oklch(0.46 0.17 27); --alert-bg:oklch(0.95 0.035 25); }
+  .cx { position:fixed; right:16px; bottom:16px; z-index:30; width:450px; max-width:calc(100vw - 32px); max-height:min(70vh,640px); overflow:auto; padding:14px 16px; border:1px solid #DCD6C8; border-radius:14px; background:#fff; box-shadow:0 18px 48px rgba(40,34,22,.22); font-size:12.5px; }
+  .cx-group { margin:12px 0 4px; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:#6B655A; }
+  .cx-row { display:flex; align-items:center; gap:6px; min-height:28px; color:#514C43; }
+  .cx-row label { display:flex; align-items:center; gap:7px; flex:1 1 auto; min-width:0; font-weight:500; cursor:pointer; }
+  .cx-row input[type=checkbox] { margin:0; accent-color:#2A2721; cursor:pointer; }
+  .cx-row input[type=number] { width:46px; height:22px; padding:0 4px; border:1px solid #E4DFD5; border-radius:5px; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; color:#514C43; text-align:right; }
+  .cx-row input[type=number]:focus-visible { outline:2px solid #2A2721; outline-offset:1px; }
+  .cx-unit { width:88px; font-size:11px; color:#6B655A; }
+  .cx-hit { padding:0 6px; border-radius:8px; background:var(--warn-bg); color:var(--warn-ink) !important; }
+  .cx-n { min-width:18px; text-align:right; font-family:'JetBrains Mono',monospace; font-size:11.5px; font-weight:600; color:#1B1A17; }
+  .cx-help { margin:-4px 0 3px; padding-left:21px; font-size:11px; line-height:1.35; color:#8A857B; }
+  .cx-item { padding:3px 6px 3px 21px; border-radius:6px; font-size:11.5px; line-height:1.35; color:#6B655A; }
+  .cx-item:hover { background:#F7F4EE; }
+  .cx-badges { position:absolute; z-index:4; display:flex; flex-wrap:wrap; gap:2px 3px; width:max-content; pointer-events:none; }
+  .cx-ring { position:absolute; z-index:2; overflow:visible; pointer-events:none; transition:transform .2s; }
+  .cx-badge { padding:1px 5px; border:1px solid var(--warn); border-radius:5px; background:var(--warn-bg); color:var(--warn-ink); font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:600; line-height:1.35; white-space:nowrap; pointer-events:none; }
+  .cx-badge.alert { border-color:var(--alert); background:var(--alert-bg); color:var(--alert-ink); }
+  .cx-gap { position:absolute; height:8px; border:1.5px solid var(--warn); border-top:0; background:repeating-linear-gradient(135deg, var(--warn-bg) 0 4px, transparent 4px 8px); }
+  .cx-gap span { position:absolute; left:2px; bottom:9px; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:600; white-space:nowrap; color:var(--warn-ink); }
   @keyframes barIn { from { opacity:0; transform: scaleX(.55) translateY(6px); } to { opacity:1; transform: scaleX(1) translateY(0); } }
   @keyframes toastIn { from { opacity:0; transform: translate(-50%, 14px) scale(.96); } to { opacity:1; transform: translate(-50%, 0) scale(1); } }
   @keyframes shakeRow { 10%,90%{transform:translateX(-2px)} 30%,70%{transform:translateX(4px)} 50%{transform:translateX(-4px)} 100%{transform:translateX(0)} }
@@ -167,6 +188,11 @@
         <label class="field" title="Extra days before the estimate when the previous ticket on that person is another epic. Does not count as story points.">
           switch tax <input type="number" min="0" step="1" value="{{ taxDays }}" onChange="{{ onTaxDays }}"> d
         </label>
+      </div>
+      <div class="cmd-group">
+        <button onClick="{{ toggleConstraints }}" aria-expanded="{{ constraintsExpanded }}" title="Highlight what makes the graph or the plan hard to deliver, and set the thresholds" style="border-color:{{ constraintsBorder }}" style-hover="background:#F7F4EE;border-color:#D8D2C6">
+          Constraints <b class="{{ constraintCountCls }}" style="font-family:'JetBrains Mono',monospace;font-size:12px">{{ constraintCount }}</b>
+        </button>
       </div>
       <div class="cmd-group cmd-end">
         <button class="ghost" onClick="{{ clearAll }}" style-hover="background:#F4F0E9">Clear board</button>
@@ -316,6 +342,21 @@
             </div>
           </sc-for>
 
+          <sc-for list="{{ constraintBadges }}" as="b" hint-placeholder-count="0">
+            <svg class="cx-ring" style="left:{{ b.x }}px;top:{{ b.y }}px;width:{{ b.w }}px;height:{{ b.h }}px;transform:{{ b.transform }}">
+              <sc-for list="{{ b.marks }}" as="m" hint-placeholder-count="1">
+                <path d="{{ b.ring }}" fill="none" stroke="{{ m.ink }}" stroke-width="3" stroke-dasharray="{{ m.dash }}"></path>
+              </sc-for>
+              <path d="M-1 -9L8 6H-10Z" fill="{{ b.sign }}" stroke="{{ b.sign }}" stroke-width="2.5" stroke-linejoin="round"></path>
+              <path d="M-1 -4.5V1M-1 3.6V3.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+            <div class="cx-badges" style="left:{{ b.x }}px;top:{{ b.labelY }}px;max-width:{{ b.labelW }}px">
+              <sc-for list="{{ b.marks }}" as="m" hint-placeholder-count="1">
+                <span class="{{ m.cls }}">{{ m.text }}</span>
+              </sc-for>
+            </div>
+          </sc-for>
+
           <sc-if value="{{ showSplitTicket }}" hint-placeholder-val="{{ false }}">
             <span onClick="{{ onSplitTicket }}" style="position:absolute;left:{{ splitLeft }}px;top:{{ splitTop }}px;transform:translate(-50%,-100%);z-index:4;padding:2px 7px;border-radius:5px;border:1px solid #E4DFD5;background:#FFF;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;line-height:1.3;color:#514C43;cursor:pointer;white-space:nowrap">Split</span>
           </sc-if>
@@ -395,6 +436,9 @@
               <sc-if value="{{ r.rolesLabel }}" hint-placeholder-val="{{ false }}">
                 <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8A857B;padding-left:30px;margin-top:-2px">{{ r.rolesLabel }}</div>
               </sc-if>
+              <sc-for list="{{ r.marks }}" as="m" hint-placeholder-count="0">
+                <div title="{{ m.text }}" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:var(--warn-ink);padding-left:30px;margin-top:-3px"><span style="padding:1px 5px;margin-left:-5px;border-radius:5px;background:var(--warn-bg)">{{ m.label }}</span></div>
+              </sc-for>
               <div style="display:flex;align-items:center;gap:8px">
                 <div style="position:relative;flex:1 1 auto;height:6px;border-radius:99px;background:#F0ECE4;overflow:hidden">
                   <div style="position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .45s cubic-bezier(.2,.9,.3,1),background .25s;width:{{ r.pct }}%;background:{{ r.capColor }}"></div>
@@ -415,6 +459,10 @@
 
               <sc-for list="{{ r.blockWashes }}" as="w" hint-placeholder-count="0">
                 <div title="Blocked" style="position:absolute;top:0;bottom:0;left:{{ w.left }}%;width:{{ w.width }}%;background:#E8E4DC;pointer-events:none"></div>
+              </sc-for>
+
+              <sc-for list="{{ r.gaps }}" as="g" hint-placeholder-count="0">
+                <div class="cx-gap" title="{{ g.text }}" style="top:27px;left:{{ g.left }}%;width:{{ g.width }}%"><span>{{ g.badge }}</span></div>
               </sc-for>
 
               <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="0">
@@ -521,6 +569,40 @@
     </section>
     </sc-if>
   </div>
+
+  <sc-if value="{{ showConstraints }}" hint-placeholder-val="{{ false }}">
+    <div class="cx" role="region" aria-label="Constraints">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="font-size:15px;font-weight:700;letter-spacing:-0.02em;color:#1B1A17">Constraints</div>
+        <button onClick="{{ toggleConstraints }}" title="Close" aria-label="Close" style="width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#6B655A;font-size:18px;line-height:1;cursor:pointer">×</button>
+      </div>
+      <div style="margin-top:4px;font-size:11.5px;line-height:1.35;color:#6B655A">The ring around a ticket has one segment per constraint. A longer ring means more constraints. Amber is a warning, red is a conflict.</div>
+      <sc-for list="{{ constraintGroups }}" as="g" hint-placeholder-count="2">
+        <div class="cx-group">{{ g.label }}</div>
+        <sc-for list="{{ g.rows }}" as="c" hint-placeholder-count="5">
+          <div class="cx-row">
+            <label><input type="checkbox" checked="{{ c.on }}" onChange="{{ c.onToggle }}"> {{ c.label }}</label>
+            <sc-if value="{{ c.hasLimit }}" hint-placeholder-val="{{ true }}">
+              <span>{{ c.sign }}</span>
+              <input type="number" min="{{ c.min }}" step="1" value="{{ c.limit }}" onChange="{{ c.onLimit }}" aria-label="{{ c.limitLabel }}">
+              <span class="cx-unit">{{ c.unit }}</span>
+            </sc-if>
+            <span class="{{ c.countCls }}">{{ c.count }}</span>
+          </div>
+          <sc-if value="{{ c.help }}" hint-placeholder-val="{{ false }}">
+            <div class="cx-help">{{ c.help }}</div>
+          </sc-if>
+          <sc-for list="{{ c.items }}" as="f" hint-placeholder-count="0">
+            <div class="cx-item" onMouseEnter="{{ f.onEnter }}" onMouseLeave="{{ f.onLeave }}">{{ f.text }}</div>
+          </sc-for>
+        </sc-for>
+      </sc-for>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid #EBE7DF;font-size:11.5px;color:#6B655A">
+        <span><b>Save tickets</b> keeps these settings.</span>
+        <button onClick="{{ resetConstraints }}" style="padding:5px 10px;border-radius:8px;border:1px solid #E4DFD5;background:#FFF;font-family:inherit;font-size:12px;font-weight:500;color:#514C43;cursor:pointer" style-hover="background:#F7F4EE">Defaults</button>
+      </div>
+    </div>
+  </sc-if>
 
   <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;left:50%;bottom:26px;z-index:50;display:flex;align-items:center;gap:11px;padding:11px 17px;border-radius:11px;animation:toastIn .26s cubic-bezier(.2,.9,.3,1.3) both;background:{{ toast.bg }};border:{{ toast.border }};box-shadow:0 12px 34px rgba(40,34,22,.16);max-width:min(560px,calc(100vw - 32px))">
@@ -695,6 +777,8 @@ class Component extends DCLogic {
     featureFlags: {},
     autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS),
     scheduleOpts: { taskBufferDays: 0, epicTaxDays: 0 },
+    constraints: Constraints.normalize(),
+    constraintsOpen: false,
     autoRun: null, // last Auto-plan on this board: { mode, ids } with the tickets it placed
     ganttDayPx: 58,
     graphZoom: 1,
@@ -723,6 +807,7 @@ class Component extends DCLogic {
       const sch = this.SPRINT.schedule || {};
       this.setState({
         autoPlanOpts: Object.assign({}, AutoPlan.DEFAULTS, this.SPRINT.autoPlan || {}),
+        constraints: Constraints.normalize(this.SPRINT.constraints),
         scheduleOpts: {
           taskBufferDays: SprintHorizon.wholeDays(sch.taskBufferDays),
           epicTaxDays: SprintHorizon.wholeDays(sch.epicTaxDays)
@@ -858,7 +943,8 @@ class Component extends DCLogic {
         epicTaxDays: (this.state.scheduleOpts && this.state.scheduleOpts.epicTaxDays) || 0,
         crossSprint,
         gates: planGates
-      })
+      }),
+      planGates
     );
     if (!multiSprint) packed = SprintHorizon.stripLaterSprints(packed, this.sprintDays());
 
@@ -868,8 +954,10 @@ class Component extends DCLogic {
       scheduleOpts: Object.assign({}, this.state.scheduleOpts, { crossSprint })
     }));
     this.setState({ planFile: filename, savedAt: null });
-    this.say(skipped.length ? 'warn' : 'ok',
-      `Loaded ${Object.keys(assign).length} scheduled ticket${Object.keys(assign).length === 1 ? '' : 's'} from ${filename}${skipped.length ? ` · skipped ${skipped.join(', ')}` : ''}`);
+    const n = Object.keys(packed).length;
+    const gone = Object.keys(assign).filter(id => !packed[id]);
+    this.say(skipped.length || gone.length ? 'warn' : 'ok',
+      `Loaded ${n} scheduled ticket${n === 1 ? '' : 's'} from ${filename}${skipped.length ? ` · skipped ${skipped.join(', ')}` : ''}${gone.length ? ` · no longer fit: ${gone.join(', ')}` : ''}`);
   }
 
   savePlan = () => {
@@ -958,6 +1046,11 @@ class Component extends DCLogic {
         if (this.state.createPersonOpen) {
           e.preventDefault();
           this.closeCreatePerson();
+          return;
+        }
+        if (this.state.constraintsOpen) {
+          e.preventDefault();
+          this.toggleConstraints();
           return;
         }
         if (this.state.pendingParent) {
@@ -1440,7 +1533,8 @@ class Component extends DCLogic {
     const tickets = this.visibleTickets();
     const packed = UnassignRecalc.repackAssign(
       s.assign, s.people, tickets,
-      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p, scheduleOpts)
+      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p, scheduleOpts),
+      this.visibleGates()
     );
     const gone = Object.keys(s.assign).filter(id => !packed[id]);
     this.commit(() => ({ scheduleOpts, assign: packed }));
@@ -1483,7 +1577,8 @@ class Component extends DCLogic {
     const { assign, returned } = GraphEdit.refreshAssign(
       seed, s.people, visible,
       (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p, null, vGates),
-      addedDep || null
+      addedDep || null,
+      vGates
     );
     const patch = { tickets: nextTickets, gates: srcGates, assign };
     if (extra && extra.epics) patch.epics = extra.epics;
@@ -1502,7 +1597,7 @@ class Component extends DCLogic {
   splitSelected() {
     const id = this.state.pendingParent;
     if (!id) return;
-    const { tickets, error, firstId, secondId } = GraphEdit.splitTicket(this.TICKETS, id, this.SIZES);
+    const { tickets, gates, error, firstId, secondId } = GraphEdit.splitTicket(this.TICKETS, id, this.SIZES, this.GATES);
     if (error) { this.say('error', error); return; }
     const assign = Object.assign({}, this.state.assign);
     if (assign[id]) {
@@ -1511,6 +1606,7 @@ class Component extends DCLogic {
     }
     this.applyGraphEdit(tickets, null, `Split ${id} → ${firstId} + ${secondId}`, {
       assign: assign,
+      gates: gates,
       pendingParent: firstId
     });
   }
@@ -1593,7 +1689,7 @@ class Component extends DCLogic {
 
   downloadTickets = () => {
     const all = this.TICKETS;
-    const out = GraphEdit.exportTickets(this.SPRINT, this.SIZES, this.EPICS, all, this.GATES);
+    const out = GraphEdit.exportTickets(Object.assign({}, this.SPRINT, { constraints: this.state.constraints }), this.SIZES, this.EPICS, all, this.GATES);
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1609,6 +1705,56 @@ class Component extends DCLogic {
     this.commit(() => ({ assign: {}, autoRun: null }));
     this.say('info', 'Board cleared — ⌘Z to bring it back');
   };
+
+  toggleConstraints = () => { this.setState(s => ({ constraintsOpen: !s.constraintsOpen })); };
+  resetConstraints = () => { this.setState({ constraints: Constraints.normalize() }); };
+  setConstraint(kind, patch) {
+    this.setState(s => ({
+      constraints: Object.assign({}, s.constraints, { [kind]: Object.assign({}, s.constraints[kind], patch) })
+    }));
+  }
+
+  // The ring around a card: one segment per constraint, clockwise from the top left. Each is a quarter of the way
+  // round, so four close the ring; with more than four they share it.
+  constraintRing(marks, r) {
+    const out = 5, rad = 13 + out, w = Math.round(r.w) + 2 * out, h = Math.round(r.h) + 2 * out;
+    const around = 2 * (w + h) - 8 * rad + 2 * Math.PI * rad;
+    const step = around / Math.max(4, marks.length);
+    const arc = (x, y) => `a${rad} ${rad} 0 0 1 ${x} ${y}`;
+    return {
+      ring: `M${rad - out} ${-out}h${w - 2 * rad}${arc(rad, rad)}v${h - 2 * rad}${arc(-rad, rad)}h${2 * rad - w}${arc(-rad, -rad)}v${2 * rad - h}${arc(rad, -rad)}`,
+      sign: marks.some(m => m.kind === 'priority') ? 'var(--alert)' : 'var(--warn)',
+      marks: marks.map((m, i) => ({
+        text: m.badge, ink: m.kind === 'priority' ? 'var(--alert)' : 'var(--warn)',
+        cls: m.kind === 'priority' ? 'cx-badge alert' : 'cx-badge',
+        dash: `0 ${(i * step).toFixed(1)} ${(step - 5).toFixed(1)} ${around.toFixed(1)}`
+      }))
+    };
+  }
+
+  // What the panel, the map badges and the Gantt marks show, from the visible tickets and the current board.
+  constraintView(found) {
+    const cfg = this.state.constraints;
+    const hoverOf = (f) => (this.ticket(f.id) ? f.id : null);
+    const row = (k) => {
+      const mine = found.filter(f => f.kind === k.id);
+      return {
+        label: k.label, sign: k.sign, unit: k.unit, on: cfg[k.id].on,
+        hasLimit: k.limit != null, limit: cfg[k.id].limit, limitLabel: `${k.label}, threshold in ${k.unit}`,
+        count: cfg[k.id].on ? String(mine.length) : '–', countCls: mine.length ? 'cx-n cx-hit' : 'cx-n',
+        onToggle: (e) => this.setConstraint(k.id, { on: !!e.target.checked }),
+        onLimit: (e) => { const v = parseFloat(e.target.value); if (v > 0 || v === k.min) this.setConstraint(k.id, { limit: v }); },
+        min: k.min == null ? 1 : k.min, help: k.help || null,
+        items: mine.map(f => ({
+          text: f.text,
+          onEnter: () => this.setState({ hover: hoverOf(f) }),
+          onLeave: () => this.setState({ hover: null })
+        }))
+      };
+    };
+    return [['map', 'On the map'], ['plan', 'In the plan']]
+      .map(([id, label]) => ({ label, rows: Constraints.KINDS.filter(k => k.group === id).map(row) }));
+  }
 
   autoPlan = () => {
     PlanDiagram.open({
@@ -1666,7 +1812,7 @@ class Component extends DCLogic {
     let assign = s.multiSprint && !set.multi ? this.firstSprintOnly(s.assign, s.people, sprint) : s.assign;
     if (s.autoRun) assign = PlanModes.freeAuto(assign, s.autoRun.ids, tickets, gates);
     if (set.buffer !== (was.taskBufferDays || 0) || set.tax !== (was.epicTaxDays || 0)) {
-      assign = UnassignRecalc.repackAssign(assign, s.people, tickets, planFn);
+      assign = UnassignRecalc.repackAssign(assign, s.people, tickets, planFn, gates);
     }
     const blocked = {};
     s.people.forEach(p => { blocked[p.id] = SprintHorizon.blockDaySet(p.blocks, dates); });
@@ -1736,7 +1882,8 @@ class Component extends DCLogic {
     const tickets = this.visibleTickets();
     const packed = UnassignRecalc.repackAssign(
       s.assign, s.people, tickets,
-      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p, scheduleOpts)
+      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p, scheduleOpts),
+      this.visibleGates()
     );
     const gone = Object.keys(s.assign).filter(id => !packed[id]);
     this.commit(() => ({ scheduleOpts, assign: packed }));
@@ -1776,7 +1923,8 @@ class Component extends DCLogic {
       });
       const packed = UnassignRecalc.repackAssign(
         assign, s.people, visible,
-        (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p, null, vGates)
+        (t, pid, a, p) => this.planWithTickets(visible, t, pid, a, p, null, vGates),
+        vGates
       );
       return { featureFlags, assign: packed };
     });
@@ -1814,7 +1962,8 @@ class Component extends DCLogic {
     const tickets = this.visibleTickets();
     const { assign, removed } = UnassignRecalc.applyUnassign(
       id, s.assign, s.people, tickets,
-      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p)
+      (t, pid, a, p) => this.planWithTickets(tickets, t, pid, a, p),
+      this.visibleGates()
     );
     this.commit(() => ({ assign }));
     const extra = [...removed].filter(x => x !== id);
@@ -1866,13 +2015,14 @@ class Component extends DCLogic {
       const roots = Object.keys(s.assign).filter(k => s.assign[k].personId === pid);
       const remove = new Set();
       roots.forEach(id => {
-        UnassignRecalc.idsToReturn(id, tickets, s.assign).forEach(x => remove.add(x));
+        UnassignRecalc.idsToReturn(id, tickets, s.assign, this.visibleGates()).forEach(x => remove.add(x));
       });
       const kept = {};
       Object.keys(s.assign).forEach(k => { if (!remove.has(k)) kept[k] = s.assign[k]; });
       const assign = UnassignRecalc.repackAssign(
         kept, people, tickets,
-        (t, pId, a, p) => this.planWithTickets(tickets, t, pId, a, p)
+        (t, pId, a, p) => this.planWithTickets(tickets, t, pId, a, p),
+        this.visibleGates()
       );
       return { people, assign };
     });
@@ -2205,6 +2355,16 @@ class Component extends DCLogic {
     });
 
     const pri = EpicPriority.audit(this.TICKETS, this.GATES, this.EPICS);
+    const found = Constraints.analyze({
+      config: s.constraints, tickets, gates, people: s.people, assign: s.assign, sprintDays: sprint,
+      daysOf: (pts) => this.days(pts), dates: planDates,
+      priority: { problem: pri.problem, levelOf: (id) => EpicPriority.ofTicket(this.sourceTicket(id), this.EPICS).label }
+    });
+    const showOf = {};
+    Constraints.KINDS.forEach(k => { showOf[k.id] = k.show; });
+    const shown = (where, id) => found.filter(f => showOf[f.kind] === where && f.id === id);
+    const constraintBadges = [];
+
     const nodes = tickets.map(t => {
       const r = rects[t.id];
       if (!r) return null;
@@ -2222,6 +2382,14 @@ class Component extends DCLogic {
       const lowDep = pri.problem[t.id];
       const priLevel = EpicPriority.ofTicket(t, this.EPICS);
       const atPriTop = priLevel.id === 'highest';
+      const marks = shown('ticket', t.id).concat(shown('bar', t.id));
+      const nodeTransform = lit && !a && !editing ? 'translateY(-3px) scale(1.03)' : 'none';
+      if (marks.length) {
+        constraintBadges.push(Object.assign(this.constraintRing(marks, r), {
+          x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h), transform: nodeTransform,
+          labelY: Math.round(r.y + r.h) + 1, labelW: Math.max(Math.round(r.w) + 12, 130)
+        }));
+      }
       return {
         id: t.id, label: t.id, title: t.title, titleInk: '#3A362F', metaInk: '#8A857B', tshirt: sz.t,
         meta: r.w >= 70 ? `${t.pts} pt${t.pts > 1 ? 's' : ''} · ${sz.d}d` : `${t.pts}p`,
@@ -2251,7 +2419,8 @@ class Component extends DCLogic {
           : (a
             ? `${t.title} — assigned to ${person ? person.name : ''} · click the bar to unassign`
             : `${t.title} · ${t.pts} pts (${sz.t}, ${sz.d} days)${(t.roles || []).length ? ' · roles ' + t.roles.join(', ') : ''}${t.deps.length ? ' · needs ' + t.deps.join(', ') : ''}`))
-          + (lowDep ? ` · ${lowDep} is only ${EpicPriority.ofTicket(this.sourceTicket(lowDep), this.EPICS).label}` : ''),
+          + (lowDep && !s.constraints.priority.on ? ` · ${lowDep} is only ${EpicPriority.ofTicket(this.sourceTicket(lowDep), this.EPICS).label}` : '')
+          + marks.map(m => '\n△ ' + m.text).join(''),
         bg: a ? 'transparent' : `oklch(0.975 0.022 ${r.hue})`,
         border: pending
           ? '2px solid #2A2721'
@@ -2270,7 +2439,7 @@ class Component extends DCLogic {
               : `0 0 0 2px oklch(0.78 0.1 ${r.hue} / .35), 0 0 14px oklch(0.65 0.12 ${r.hue} / .45)`)
             : (lit ? `0 10px 22px oklch(0.6 0.09 ${r.hue} / .22)` : '0 1px 2px rgba(40,34,22,.06)'),
         opacity: a ? 0.5 : 1,
-        transform: lit && !a && !editing ? 'translateY(-3px) scale(1.03)' : 'none',
+        transform: nodeTransform,
         ink: `oklch(0.46 0.11 ${r.hue})`,
         chipBg: `oklch(0.93 0.05 ${r.hue})`,
         owner: person ? this.initials(person.name) : null,
@@ -2548,6 +2717,12 @@ class Component extends DCLogic {
         rowBg: s.overRow === p.id ? (blocked ? 'oklch(0.985 0.012 27)' : 'oklch(0.985 0.012 155)') : '#FFFFFF',
         anim: s.shake === p.id ? 'shakeRow .5s ease both' : 'none',
         bars, blockWashes, preview, blocked,
+        gaps: found.filter(f => f.kind === 'finishGap' && s.assign[f.id].personId === p.id).map(f => ({
+          badge: f.badge, text: f.text, left: (f.from / totalDays) * 100, width: (f.days / totalDays) * 100
+        })),
+        marks: shown('person', p.id).map(f => ({
+          label: '△ ' + f.badge, text: f.text
+        })),
         onName: (e) => { const v = e.target.value; this.commit(st => ({ people: st.people.map(x => x.id === p.id ? Object.assign({}, x, { name: v }) : x) })); },
         onCap: (e) => {
           const parsed = parseInt(e.target.value || '0', 10);
@@ -2711,6 +2886,11 @@ class Component extends DCLogic {
       planFile: s.planFile, showPlanFile: !!s.planFile,
       undo: this.undo, redo: this.redo, clearAll: this.clearAll, addPerson: this.addPerson,
       autoPlan: this.autoPlan,
+      constraintBadges, constraintCount: String(found.length), constraintCountCls: found.length ? 'cx-hit' : '',
+      constraintGroups: s.constraintsOpen ? this.constraintView(found) : [],
+      showConstraints: !!s.constraintsOpen, constraintsExpanded: s.constraintsOpen ? 'true' : 'false',
+      constraintsBorder: s.constraintsOpen ? '#2A2721' : '#E4DFD5',
+      toggleConstraints: this.toggleConstraints, resetConstraints: this.resetConstraints,
       modeName: s.autoRun ? PlanModes.MODES.find(m => m.id === s.autoRun.mode).label : 'none yet',
       modeInk: s.autoRun ? '#1B1A17' : '#A29C90',
       modeTitle: s.autoRun

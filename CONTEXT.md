@@ -52,6 +52,10 @@ _Avoid_: Auto-assign, optimizer, solver (implementation jargon)
 One way Auto-plan chooses a plan: **Default**, **Urgent first**, **Finish features sooner**, or **Fewest switches**. Default is a single run with the user's gain. Each other mode tries several epic orders at its own fixed gain, compares measured facts in a fixed order with no weights, and keeps Default's plan when nothing beats it. No mode changes a team rule. The header names the mode the board was last planned with; changing gain (Default only), buffer or switch tax there re-plans in that mode.
 _Avoid_: Strategy, profile, objective
 
+**Constraint**:
+Something that makes the graph or the current plan hard to deliver, such as an overlarge ticket or idle days before the last finish. Each kind has an on/off setting and most have a threshold, stored in `sprint.constraints`. What a kind finds is derived from the visible tickets and the board, and is never stored. A constraint is a hint: it never blocks a placement or changes a plan.
+_Avoid_: Gate (a node in the graph), blocker, violation (a board that breaks a placement rule)
+
 **Sprint crossing**:
 A team setting, off by default, that works only with Multi-sprint on. A ticket may end in the next sprint if it starts inside a sprint with enough points left. A ticket longer than one sprint is still rejected.
 _Avoid_: Spill, overflow
