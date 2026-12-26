@@ -65,9 +65,10 @@ The card shows what a mode gains and what it costs:
 
 ## Try it
 
-Serve the project over HTTP (the app loads JSON via `fetch`). First load needs the network for Google Fonts and the Design Component runtime.
+Serve the project over HTTP (the app loads JSON via `fetch`). React is served locally from `node_modules`; only Google Fonts uses the network.
 
 ```bash
+npm install   # once
 npm start
 ```
 
@@ -140,7 +141,7 @@ Tickets behind a gate count as direct inputs. Hidden tickets do not count. The t
 ## Tests
 
 ```bash
-npm install            # once: lint and browser-test tools only, the app itself needs nothing
+npm install            # once: React, plus lint and browser-test tools
 npm test               # logic, and the whole component without a browser
 npm run test:browser   # drag and drop, dialogs and downloads in your installed Chrome
 npm run lint           # complexity limit of 15, undefined and unused names
@@ -161,6 +162,7 @@ CI runs all three on every pull request. Functions that were already over the li
 | `graph-layout.js`, `graph-*-order.js`, `graph-edge-arrow.js`, `epic-gantt.js`, `role-load.js` | Positions and totals |
 | `graph-view.js`, `gantt-view.js`, `chrome-view.js`, `plan-diagram.js` | What the screen shows |
 | `app.js` | The component: state, user actions, messages |
+| `runtime.js` | Template renderer (`<x-dc>`, `<sc-if>`, `<sc-for>`, React 18) |
 
 ## License
 

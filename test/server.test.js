@@ -13,5 +13,7 @@ test('a malformed URL gets 400 and the server keeps serving', async (t) => {
   t.after(stop);
   assert.strictEqual(await status(port, '/%'), 400);
   assert.strictEqual(await status(port, '/'), 200);
+  assert.strictEqual(await status(port, '/vendor/react.js'), 200);
+  assert.strictEqual(await status(port, '/vendor/react-dom.js'), 200);
   assert.strictEqual(await status(port, '/missing.js'), 404);
 });

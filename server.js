@@ -69,6 +69,11 @@ const overrides = Object.create(null);
 if (args.team) overrides['/data/team.json'] = resolveDataFile('--team', args.team);
 if (args.tickets) overrides['/data/tickets.json'] = resolveDataFile('--tickets', args.tickets);
 
+const vendor = Object.assign(Object.create(null), {
+  '/vendor/react.js': path.join(path.dirname(require.resolve('react/package.json')), 'umd', 'react.production.min.js'),
+  '/vendor/react-dom.js': path.join(path.dirname(require.resolve('react-dom/package.json')), 'umd', 'react-dom.production.min.js'),
+});
+
 http
   .createServer((req, res) => {
     let urlPath;
@@ -79,7 +84,7 @@ http
       res.end('Bad request');
       return;
     }
-    const override = overrides[urlPath];
+    const override = overrides[urlPath] || vendor[urlPath];
     let file;
     if (override) {
       file = override;

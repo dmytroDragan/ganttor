@@ -8,7 +8,7 @@ const published = fs.readdirSync(src).flatMap(f =>
   [...fs.readFileSync(path.join(src, f), 'utf8').matchAll(/^\s*root\.(\w+) = /gm)].map(m => m[1]));
 
 module.exports = [
-  { ignores: ['support.js', 'node_modules/', '.cursor/'] },
+  { ignores: ['node_modules/', '.cursor/'] },
   {
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
     // Older functions over the limit are listed in eslint-suppressions.json. Fix one, then run
