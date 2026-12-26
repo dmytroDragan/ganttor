@@ -9,7 +9,7 @@ Auto-plan schedules every remaining visible ticket onto the team. One click fill
 
 ## How to get to it (user POV)
 
-- Load the app and choose the header button `▶ Auto-plan`.
+- Load the app and choose the header button `Auto-plan…`.
 - After a run, choose the header button `↺ Undo`.
 
 ## Driving it with the Cursor browser
@@ -17,15 +17,15 @@ Auto-plan schedules every remaining visible ticket onto the team. One click fill
 Preconditions:
 
 - Doctor exits 0 for `http://127.0.0.1:8765/`.
-- A fresh load shows `PLANNED 0` for frontend, backend, and QA.
+- A fresh load shows `0 of 63 pts planned` in the header.
 
-- **Read the empty board.** Snapshot the page. The three planned lines are 0.
-- **Run auto-plan.** Click the button named `▶ Auto-plan`. Evaluate the body text. At least one `PLANNED` line is greater than 0, and a Gantt bar id such as `CHK-101` or `PAY-201` is present.
-- **Undo.** Click `↺ Undo`. The planned lines return to 0.
+- **Read the empty board.** Snapshot the page. The header total is 0.
+- **Run auto-plan.** Click the button named `Auto-plan…`, choose a mode, then Apply. Evaluate the body text. The header total is greater than 0, and a Gantt bar id such as `CHK-101` or `PAY-201` is present.
+- **Undo.** Click `↺ Undo`. The header total returns to 0.
 - **Proof.** Save the before text, the after text, and a screenshot under `.cursor/skills/verify-ganttor/artifacts/auto-plan/`.
 
 ## Gotchas
 
 - A board that is already planned does not prove the button. Reload before the run.
-- The gain input sits next to the button. Do not change it for this recipe. The default is 2.
+- The gain input is in the diagram and in `Plan settings ▾`. Do not change it for this recipe. The default is 2.
 - Undo restores the whole run. A second Undo is a different history step.
