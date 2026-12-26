@@ -6,6 +6,9 @@
   ganttor
 </h1>
 
+[![npm version](https://img.shields.io/npm/v/ganttor?style=flat-square)](https://www.npmjs.com/package/ganttor)
+[![GitHub release](https://img.shields.io/github/v/release/dmytroDragan/ganttor?style=flat-square)](https://github.com/dmytroDragan/ganttor/releases)
+
 Most sprint planning tools miss the link between dependencies and capacity — that is why **ganttor** exists.
 
 Local sprint planner: drag tickets from a dependency graph onto teammates and watch capacity fill on a Gantt board.
