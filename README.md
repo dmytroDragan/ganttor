@@ -78,23 +78,31 @@ The card shows what a mode gains and what it costs:
 
 ## Try it
 
-Serve the project over HTTP (the app loads JSON via `fetch`). First load needs the network for Google Fonts and the Design Component runtime.
+With Node 22.13 or later, in the folder that holds your files:
 
 ```bash
-npm start
+npx ganttor
 ```
 
-Optional: point at other local JSON files (paths relative to the current working directory, or absolute). The app still fetches `/data/team.json` and `/data/tickets.json`; the server serves your files at those URLs.
+Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Only your machine can reach it.
+
+ganttor picks up its files from that folder:
+
+- your project file, `<name>.ganttor.json`, when there is exactly one;
+- otherwise `tickets.json`, `team.json` and `sprint-plan.json`.
+
+Without any you get the sample backlog and team. Flags point at other files, and win over the folder:
 
 ```bash
-node server.js --team t.json --tickets asa.json
-# or
-npm start -- --team t.json --tickets asa.json
+npx ganttor --project release.ganttor.json
+npx ganttor --tickets t.json --team asa.json --plan week-32.json
 ```
 
-Open [http://localhost:8000/](http://localhost:8000/).
+In Chrome or Edge, **Save** the project file into that folder once; later saves update it, and a reload shows it.
 
-1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch. With `--team` / `--tickets`, those files are used instead.  
+From a clone: `npm install` once, then `npm start` (flags go after `--`). `PORT` changes the port. React is served locally; only Google Fonts uses the network.
+
+1. Sample checkout backlog ships in `data/tickets.json` and `data/team.json` — reload to fetch. Your own files replace it, as above.  
 2. Drag a glowing (ready) ticket onto a teammate; click a Gantt bar to unassign.
 3. Click **Auto-plan…** to open the diagram. Try gain, buffer, switch tax or Multi-sprint, click a mode to read its card, then **Apply** or **Cancel**. Teammates stay on one epic unless switching finishes at least `gain` days earlier (see [docs/gain-and-skew.md](docs/gain-and-skew.md)). `buffer` and `switch tax` are day counts in **Plan settings**. One ⌘Z undoes the whole run, and one ⌘Z also undoes a buffer or switch-tax change.
 4. Use the **Features** menu above the map to hide a slice (e.g. turn off `3ds`); deps bridge across hidden tickets.  
@@ -111,7 +119,7 @@ Open [http://localhost:8000/](http://localhost:8000/).
 | `<sprint>.ganttor.json` | What **Save** writes: `{ ganttor: 1, tickets, team, plan }`, each part in the format of its own file |
 | `sprint-plan.json` | Optional saved schedule (`gantt`, `capacityPlan`, totals, optional `featureFlags`) |
 
-Reload reads `data/` from disk, not your saved project file: use **Open** for that. **Export only the tickets** / **Export only the plan** download the separate files — put them in `data/` when you want a reload to pick them up. If the JSON files cannot be read, the app falls back to built-in sample data.
+Reload reads from disk as described under [Try it](#try-it). **Export only the tickets** / **Export only the plan** download the separate files — move them into that folder when you want a reload to pick them up. If the JSON files cannot be read, the app falls back to built-in sample data.
 
 **Save writes one file.** In browsers that can write files (Chrome, Edge) the first Save asks where to put it and later ones update that file. Elsewhere each Save downloads a copy.
 
@@ -124,13 +132,13 @@ Reload reads `data/` from disk, not your saved project file: use **Open** for th
 - Tickets with no `roles` (or `[]`) can go to anyone; otherwise the teammate must share **at least one** role id. Mismatch hard-blocks assign (same as over-capacity). Edit roles in JSON; the Gantt shows person roles and ticket tooltips show required roles.  
 - Optional person `blocks` (`start`/`end` ISO dates, same day = one day) gray that row on the Gantt; work may straddle; effective capacity is `floor(cap × availableWorkingDays / sprintDays)`. Edit blocks in JSON only.  
 - The plan stores **who/when** (and `featureFlags`), not the backlog. `tickets.json` stays source of truth for titles, pts, deps, `features`, and `roles`.  
-- On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored).  
-- Rows that don’t match a ticket or person are skipped; assignments are **repacked** so capacity and deps stay consistent.  
+- On load, **duration is recomputed** from current story points → days (saved `durationDays` is ignored). Buffer and switch tax amounts come from `tickets.json`; with a tax set, the plan records which tickets paid it (`switchTaxDays`).  
+- Rows that don’t match a ticket or person are skipped. Every ticket **stays on its saved day**; one that no longer fits there (role, capacity, deps, blocked days, a longer estimate) moves to the first day that works, or leaves the board if none does.  
 - **Save** and **Export only the tickets** always write the full backlog: every ticket with its original `deps`, `features`, and `roles`, whether features are on or off, plus `gates` when the backlog has any. Plan totals still omit hidden tickets and use bridged deps.  
 - Auto-plan gain comes from `sprint.autoPlan.switchGainDays` in `tickets.json` (default `2`). Change it on the Auto-plan diagram, or in **Plan settings** while the mode is Default; it affects only Default. The other modes use a fixed gain (`2`, `0`, `99`). The tickets export keeps the JSON `sprint.autoPlan`.
 - Task buffer and switch tax come from `sprint.schedule` in `tickets.json` (`taskBufferDays`, `epicTaxDays`, each default `0`). Edits in **Plan settings** are written to the project file, but not to the tickets export, which keeps the JSON `sprint.schedule`. On an auto-planned board, changing either day count re-plans it in the shown mode. Otherwise it repacks the board, and a ticket that no longer fits leaves it. The mode name is not saved in `sprint-plan.json`, so a loaded plan starts with none.
 - Constraint settings come from `sprint.constraints` in `tickets.json`. Panel edits last for the session, and **Save** and the tickets export write them. The findings are worked out from the current board and never saved.
-- Put an exported `sprint-plan.json` in `data/` to auto-load on startup, or use **Open**.
+- Put an exported `sprint-plan.json` in the folder ganttor runs from to auto-load it on startup, or use **Open**.
 - The menu under the sprint name shows `Plan: <file name>` for the last loaded plan, so you can tell several saved plans apart.
 
 ### Constraints
@@ -158,8 +166,32 @@ Tickets behind a gate count as direct inputs. Hidden tickets do not count. The t
 ## Tests
 
 ```bash
-npm test
+npm install            # once: React, plus lint and browser-test tools
+npm test               # logic, and the whole component without a browser
+npm run test:browser   # drag and drop, dialogs and downloads in your installed Chrome
+npm run lint           # complexity limit of 15, undefined and unused names
 ```
+
+CI runs all three on every pull request. Functions that were already over the limit are listed in `eslint-suppressions.json`; the list should only get shorter.
+
+## Code map
+
+`index.html` is the template only. There is no build step: it loads the files in `src/` as plain scripts, and the tests load the same files in Node.
+
+| Files | What they do |
+|-------|--------------|
+| `sprint-horizon.js`, `auto-plan.js`, `plan-modes.js`, `unassign-recalc.js` | Placement rules and Auto-plan |
+| `graph-edit.js`, `feature-flags.js`, `epic-priority.js`, `constraints.js` | Backlog edits and checks |
+| `board.js` | What each board action does to the plan |
+| `plan-file.js`, `project-file.js` | Reading and writing the JSON files |
+| `graph-layout.js`, `graph-*-order.js`, `graph-edge-arrow.js`, `epic-gantt.js`, `role-load.js`, `unplanned.js` | Positions and totals |
+| `graph-view.js`, `gantt-view.js`, `guide-view.js`, `chrome-view.js`, `plan-diagram.js` | What the screen shows |
+| `app.js` | The component: state, user actions, messages |
+| `runtime.js` | Template renderer (`<x-dc>`, `<sc-if>`, `<sc-for>`, React 18) |
+
+## Releasing
+
+Set the new version with `npm version <x.y.z> --no-git-tag-version`, merge it, then push the tag `v<x.y.z>`. `.github/workflows/publish.yml` runs the checks and publishes to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored.
 
 ## License
 

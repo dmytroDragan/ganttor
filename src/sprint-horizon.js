@@ -114,6 +114,41 @@
     return Math.floor(cap * avail / sprintDays);
   }
 
+  /** Points a person can take over the first `sprints` sprints, less their blocked days. */
+  function horizonCap(p, sprints, sprintDays, dates) {
+    const blocked = blockDaySet(p.blocks, dates);
+    let sum = 0;
+    for (let si = 0; si < sprints; si++) sum += effectiveCap(p.cap, sprintDays, blockedInSprint(blocked, si, sprintDays));
+    return sum;
+  }
+
+  /** The first `count` weekdays from an ISO start date. */
+  function workingDays(start, count) {
+    const out = [];
+    const d = new Date(start + 'T00:00:00');
+    let guard = 0;
+    while (out.length < count && guard++ < 800) {
+      const dow = d.getDay();
+      if (dow !== 0 && dow !== 6) out.push(new Date(d));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+
+  function isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** 1-based day as people read it: `day 3`, or `sprint 2 day 1.5` past the first sprint. */
+  function dayLabel(start, sprintDays) {
+    const si = sprintIndex(start, sprintDays);
+    return `${si > 0 ? `sprint ${si + 1} ` : ''}day ${dayNumber(start - si * sprintDays + 1)}`;
+  }
+
+  function dayNumber(n) {
+    return n.toFixed(n % 1 ? 1 : 0);
+  }
+
   function spanEnd(start, workDays, blocked) {
     let work = 0;
     let i = start;
@@ -131,6 +166,30 @@
     const workEnd = spanEnd(taxEnd, (a && a.days) || 0, blocked);
     const end = spanEnd(workEnd, (a && a.bufferDays) || 0, blocked);
     return { taxEnd, workEnd, end };
+  }
+
+  /**
+   * The day a dependency finishes: a ticket's own end, or the latest end among the tickets behind a gate.
+   * `unmet` names the tickets that are not on the board yet; while it has any, `end` covers only the rest.
+   */
+  function dependencyEnd(id, board) {
+    const { assign, people, gates, dates } = board;
+    const unmet = [];
+    const seen = {};
+    const walk = (d) => {
+      const g = (gates || []).find(x => x.id === d);
+      if (!g) {
+        const a = assign[d];
+        if (!a) { unmet.push(d); return 0; }
+        const owner = people.find(x => x.id === a.personId);
+        return partEnds(a.start, a, blockDaySet(owner && owner.blocks, dates)).end;
+      }
+      if (seen[d]) return 0;
+      seen[d] = true;
+      return (g.deps || []).reduce((end, m) => Math.max(end, walk(m)), 0);
+    };
+    const end = walk(id);
+    return { end, unmet };
   }
 
   function take(pid, r) {
@@ -203,33 +262,15 @@
 
     const gateById = {};
     (opts.gates || []).forEach(g => { gateById[g.id] = g; });
-    const depEnd = (d, unmet, seen) => {
-      const g = gateById[d];
-      if (!g) {
-        const a = assign[d];
-        if (!a) { unmet.push(d); return 0; }
-        const owner = people.find(x => x.id === a.personId);
-        const depBlocked = blockDaySet(owner && owner.blocks, opts.dates);
-        return partEnds(a.start, a, depBlocked).end;
-      }
-      if (seen[d]) return 0;
-      seen[d] = true;
-      let end = 0;
-      (g.deps || []).forEach(m => { end = Math.max(end, depEnd(m, unmet, seen)); });
-      return end;
-    };
-
+    const board = { assign, people, gates: opts.gates, dates: opts.dates };
     let depsEnd = 0;
     const missing = [];
     const unmetGates = [];
     (t.deps || []).forEach(d => {
-      if (!gateById[d]) {
-        depsEnd = Math.max(depsEnd, depEnd(d, missing, {}));
-        return;
-      }
-      const unmet = [];
-      depsEnd = Math.max(depsEnd, depEnd(d, unmet, {}));
-      if (unmet.length) unmetGates.push({ title: gateById[d].title || d, ids: unmet });
+      const { end, unmet } = dependencyEnd(d, board);
+      depsEnd = Math.max(depsEnd, end);
+      if (!gateById[d]) missing.push(...unmet);
+      else if (unmet.length) unmetGates.push({ title: gateById[d].title || d, ids: unmet });
     });
     if (missing.length && strict) {
       return { error: `${t.id} is blocked by ${missing.join(' + ')} — schedule ${missing.length > 1 ? 'those' : 'that'} first.`, hint: 'Blocked' };
@@ -251,6 +292,8 @@
     // Crossing only means something with more than one sprint on the board.
     const crossLimit = opts.crossSprint && maxSprints > 1 ? maxSprints * sprintDays : undefined;
     const taxDaysAt = (cursor) => {
+      // A saved plan already says who paid it.
+      if (opts.taxed != null) return opts.taxed ? epicTaxDays : 0;
       let bestEnd = -1;
       let epic;
       let found = false;
@@ -269,7 +312,7 @@
       return epicTaxDays;
     };
 
-    let start = depsEnd;
+    let start = Math.max(depsEnd, opts.notBefore || 0);
     for (let guard = 0; guard < maxSprints + 2; guard++) {
       const si = Math.floor(start / sprintDays);
       if (si < 0 || si >= maxSprints) {
@@ -323,8 +366,9 @@
   const api = {
     MAX_SPRINTS, GANTT_DAY_PX, GRAPH_ZOOM,
     sprintIndex, visibleSprintCount, stepLadder, stepDayPx, stepGraphZoom, sameEndStack, stripLaterSprints, endsPastSprint, planAssignment,
-    usedInSprint, blockDaySet, blockedInSprint, effectiveCap, spanEnd,
-    wholeDays, occupiedDays, partEnds, take
+    usedInSprint, blockDaySet, blockedInSprint, effectiveCap, horizonCap, spanEnd,
+    workingDays, isoDate, dayLabel, dayNumber,
+    wholeDays, occupiedDays, partEnds, dependencyEnd, take
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SprintHorizon = api;

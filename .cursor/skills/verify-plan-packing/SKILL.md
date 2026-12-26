@@ -11,7 +11,7 @@ The check runs the real `planAssignment` in `src/sprint-horizon.js`. JavaScript 
 
 ## When a change touches the verified code
 
-The covered code is `planAssignment`, `placeInSprint`, `partEnds`, `spanEnd`, `skipBlocked`, `usedInSprint`, `effectiveCap`, `blockDaySet`, `blockedInSprint`, and `take` in `src/sprint-horizon.js`. Last confirmed against commit `d9c6481b276c7d735b394332a1384465cea10bf7` (after gates `8f6e48b`, sprint crossing `8958f53`, and buffer-aware gap overlap checking `cc823b1`). If those functions change again, re-read them against this skill before trusting a pass. Move the recorded commit forward only after you confirm the check still describes the code at the new commit.
+The covered code is `planAssignment`, `placeInSprint`, `partEnds`, `spanEnd`, `skipBlocked`, `usedInSprint`, `effectiveCap`, `blockDaySet`, `blockedInSprint`, `dependencyEnd` (where a dependency gets its end), and `take` in `src/sprint-horizon.js`. Last confirmed against commit `d9c6481b276c7d735b394332a1384465cea10bf7` (after gates `8f6e48b`, sprint crossing `8958f53`, and buffer-aware gap overlap checking `cc823b1`; `dependencyEnd` moved out of `planAssignment` later and was confirmed then). If those functions change again, re-read them against this skill before trusting a pass. Move the recorded commit forward only after you confirm the check still describes the code at the new commit.
 
 ## Run
 

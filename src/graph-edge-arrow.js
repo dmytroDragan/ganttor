@@ -58,7 +58,30 @@
     return out;
   }
 
-  const api = { arrowHead, arrowHeadOnCubic, distributePorts };
+  /**
+   * Cubic from card A to card B, as [from, control, control, to]. It leaves by the side facing B.
+   * `ports` ({ from, to } x positions on a gate bar) forces top and bottom sides.
+   */
+  function curve(A, B, ports) {
+    const a = { x: A.x + A.w / 2, y: A.y + A.h / 2 };
+    const b = { x: B.x + B.w / 2, y: B.y + B.h / 2 };
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    if (!ports && Math.abs(dx) > Math.abs(dy) * 0.85) {
+      const dir = dx > 0 ? 1 : -1;
+      const from = { x: dir > 0 ? A.x + A.w : A.x, y: a.y };
+      const to = { x: dir > 0 ? B.x : B.x + B.w, y: b.y };
+      const pull = dir * Math.min(58, Math.abs(to.x - from.x) * 0.45);
+      return [from, { x: from.x + pull, y: from.y }, { x: to.x - pull, y: to.y }, to];
+    }
+    const down = ports ? dy >= 0 : dy > 0;
+    const from = { x: ports ? ports.from : a.x, y: down ? A.y + A.h : A.y };
+    const to = { x: ports ? ports.to : b.x, y: down ? B.y : B.y + B.h };
+    const pull = (down ? 1 : -1) * Math.min(46, Math.abs(to.y - from.y) * 0.45);
+    return [from, { x: from.x, y: from.y + pull }, { x: to.x, y: to.y - pull }, to];
+  }
+
+  const api = { arrowHead, arrowHeadOnCubic, distributePorts, curve };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GraphEdgeArrow = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
