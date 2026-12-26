@@ -1,6 +1,6 @@
 /**
  * Opens the real page logic without a browser: runs the scripts index.html lists, in that order,
- * then evaluates its inline component the way support.js does. Drive it through `vals()`,
+ * then evaluates its inline component the way runtime.js does. Drive it through `vals()`,
  * the same values and handlers the template renders.
  */
 const fs = require('fs');
@@ -19,10 +19,13 @@ async function openApp({ root = REPO, files = {}, props = {} } = {}) {
   globalThis.window = {
     addEventListener: (type, fn) => { listeners[type] = fn; },
     removeEventListener: (type) => { delete listeners[type]; },
-    prompt: () => 'Test gate'
+    prompt: () => 'Test gate',
+    confirm: () => true
   };
   globalThis.document = {
     getElementById: () => null,
+    addEventListener() {},
+    removeEventListener() {},
     createElement: () => ({ click() { downloads.push({ name: this.download, blob }); }, remove() {} }),
     body: { appendChild() {}, style: {} }
   };
@@ -66,6 +69,9 @@ async function openApp({ root = REPO, files = {}, props = {} } = {}) {
     vals,
     node: (id) => vals().nodes.find(n => n.id === id),
     bar: (id) => vals().rows.flatMap(r => r.bars).find(b => b.id === id),
+    rule: (label) => vals().planRules.find(r => r.label === label),
+    /** Choose files with Open. `files` is { name: json }. */
+    open: (files) => app.openFiles(Object.entries(files).map(([name, json]) => ({ name, text: async () => JSON.stringify(json) }))),
     toast: () => vals().toast,
     drag(id, personId) {
       this.node(id).onDragStart({ dataTransfer: {}, preventDefault() {} });

@@ -147,7 +147,7 @@
     const mine = gantt.filter(g => g.assigneeId === p.id);
     const used = mine.reduce((n, g) => n + g.points, 0);
     return {
-      id: p.id, name: p.name, capacityPts: p.cap, plannedPts: used,
+      id: p.id, name: p.name, roles: p.roles || [], capacityPts: p.cap, plannedPts: used,
       remainingPts: cap - used,
       utilization: cap ? +((used / cap) * 100).toFixed(1) : null,
       overCommitted: used > cap,
@@ -156,7 +156,7 @@
     };
   }
 
-  /** The board as sprint-plan.json. */
+  /** The board as sprint-plan.json, or the plan part of a project file. */
   function writePlan(board, sprint, rules) {
     const sprints = B.shownSprints(board, rules);
     const view = B.visible(board);
@@ -171,7 +171,6 @@
     });
     const caps = board.people.map(p => H.horizonCap(p, sprints, rules.sprintDays, isos));
     return {
-      generatedAt: new Date().toISOString(),
       sprint: {
         name: sprint.name, start: sprint.start, workingDays: rules.sprintDays,
         multiSprint: !!board.multiSprint, crossSprint: !!(board.scheduleOpts && board.scheduleOpts.crossSprint)

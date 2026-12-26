@@ -1,9 +1,24 @@
 {
   "name": "ganttor",
-  "version": "0.29.0",
-  "private": true,
+  "version": "0.31.0",
   "description": "Local sprint planner with a dependency graph and team Gantt board",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dmytroDragan/ganttor.git"
+  },
+  "bin": {
+    "ganttor": "server.js"
+  },
+  "files": [
+    "server.js",
+    "index.html",
+    "src/",
+    "assets/logo.svg",
+    "assets/logo-dark.svg",
+    "data/tickets.json",
+    "data/team.json"
+  ],
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
     "test:browser": "node --test \"test/browser/*.test.js\"",

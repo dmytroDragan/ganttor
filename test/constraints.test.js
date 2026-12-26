@@ -128,6 +128,19 @@ assert.doesNotThrow(() => run({ tickets: [{ id: 'A', pts: 1, deps: ['B'] }, { id
   assert.deepStrictEqual(f.map(x => [x.id, x.days, x.cause]), [['B', 5, 'capacity']]);
 }
 
+// "Do it early" goes away once the ticket starts as soon as it can, and counts the days when it does not.
+{
+  const list = [{ id: 'R', pts: 1, deps: [] }].concat([1, 2, 3, 4, 5].map(i => ({ id: 'K' + i, pts: 1, deps: ['R'] })));
+  const at = (start) => ['reach', 'fanOut'].map(kind => run({
+    config: only(kind), tickets: list, gates: [], assign: start == null ? {} : { R: { personId: 'p1', start, days: 1 } }
+  }));
+  at(null).forEach(f => assert.ok(/Do it early\.$/.test(f[0].text) && !f[0].late, 'not on the plan yet'));
+  assert.deepStrictEqual(at(0), [[], []], 'it starts on the first day');
+  at(3).forEach(f => assert.ok(/starts 3 days later than it could\.$/.test(f[0].text) && f[0].late, f[0].text));
+  const sample = run({ assign: board(7) });
+  assert.deepStrictEqual(ids(sample, 'reach'), [], 'Auto-plan starts CHK-101 and PAY-201 on the first day');
+}
+
 // Everything off finds nothing.
 assert.deepStrictEqual(run({ config: Object.fromEntries(C.KINDS.map(k => [k.id, { on: false, limit: k.limit }])), assign: board(7) }), []);
 

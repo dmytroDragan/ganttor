@@ -46,7 +46,7 @@ test('dropping on a teammate without the role is refused with the reason', async
   assert.strictEqual(await bar('Maya Okonkwo', 'PAY-201').count(), 0);
 });
 
-test('Auto-plan changes nothing until Apply, then Save plan downloads the schedule', async () => {
+test('Auto-plan changes nothing until Apply, then the plan can be exported', async () => {
   await page.getByRole('button', { name: 'Auto-plan' }).click();
   await page.locator('[data-multi]').click();
   await page.locator('[data-mode="default"]').first().click();
@@ -54,11 +54,38 @@ test('Auto-plan changes nothing until Apply, then Save plan downloads the schedu
   await page.getByRole('button', { name: 'Apply Default' }).click();
   await bar('Dev Rao', 'ORD-306').waitFor();
 
+  await page.getByTitle('Open, save and export').click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Save plan' }).click()
+    page.getByRole('button', { name: 'Export only the plan' }).click()
   ]);
   const plan = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
   assert.strictEqual(plan.gantt.length, 18);
   assert.deepStrictEqual(plan.totals.unplannedTickets, []);
+});
+
+test('Open reads a tickets file chosen in the dialog, and the logo loads', async () => {
+  const data = JSON.parse(fs.readFileSync('data/tickets.json', 'utf8'));
+  data.sprint.name = 'Opened sprint';
+  await page.getByTitle('Open, save and export').click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Open…' }).click()
+  ]);
+  await chooser.setFiles({ name: 'mine.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await page.getByRole('button', { name: 'Opened sprint' }).waitFor();
+  assert.ok(await page.locator('header img').evaluate(img => img.complete && img.naturalWidth > 0));
+});
+
+test('leaving Timeline view adds the diagram without detaching the timeline panel', async () => {
+  await page.getByRole('button', { name: 'Timeline' }).click();
+  await page.evaluate(() => {
+    window.__detached = 0;
+    new MutationObserver(list => list.forEach(m => m.removedNodes.forEach(n => {
+      if (n.nodeName === 'SECTION') window.__detached++;
+    }))).observe(document.getElementById('main-split'), { childList: true });
+  });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Both' }).and(page.locator('[aria-pressed=true]')).waitFor();
+  assert.strictEqual(await page.evaluate(() => window.__detached), 0);
 });

@@ -35,8 +35,8 @@ Use the Cursor browser tools against `http://127.0.0.1:8765/`.
 
 1. `browser_navigate` to that URL.
 2. `browser_lock` before clicks. `browser_lock` unlock when the drive is finished.
-3. Prefer the accessible name from `browser_snapshot`. Known names on a fresh load: button `▶ Auto-plan`, checkboxes `3ds`, `payments`, `upsell`, button `Edit`, button `+ New ticket` only while Edit is on.
-4. After a click, read the resulting text with `browser_cdp` `Runtime.evaluate`, not only a screenshot. The header planned lines look like `PLANNED 12 / 20`.
+3. Prefer the accessible name from `browser_snapshot`. Known names on a fresh load: buttons `Auto-plan…`, `Plan settings ▾`, `Guide`, `Edit tickets`, view buttons `Map`, `Both`, `Timeline`, button `+ New ticket` only while editing, checkboxes `3ds`, `payments`, `upsell` inside the `Features ▾` menu.
+4. After a click, read the resulting text with `browser_cdp` `Runtime.evaluate`, not only a screenshot. The header total looks like `12 of 63 pts planned`; its menu has the total per role.
 
 One fresh load starts with every planned total at 0. Auto-plan fills them. Feature checkboxes start checked.
 
