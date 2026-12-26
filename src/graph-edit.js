@@ -136,6 +136,7 @@
     const features = (Array.isArray(src.features) ? src.features : []).filter(Boolean);
     if (roles.length) row.roles = roles.slice();
     if (features.length) row.features = features.slice();
+    if (src.priority) row.priority = src.priority;
     return row;
   }
 
